@@ -173,6 +173,46 @@ Then: **Check drift** (QA drifted) → **🩹 Diagnose & fix** → Approve → d
 Claude on Microsoft Foundry: set `ANTHROPIC_FOUNDRY_BASE_URL` (…/anthropic), `ANTHROPIC_FOUNDRY_API_KEY`
 and `P2P_MODEL` to the deployment name (e.g. `claude-opus-4-8`) in `demo\.env` or the environment.
 
+## Unify build book and cutover runbook (no manual filling)
+
+Two workbooks that used to be filled by hand and then keyed into the platforms are now driven by agents.
+The client workbooks themselves stay out of git (they hold licence keys and named users).
+
+**Process Director build book** (`Build Details` index + T101–T224 object sheets + M101–M106 jobs):
+
+```bash
+p2p buildbook inspect  --book "Ariba Build Template_V1.xlsx"
+p2p buildbook deploy   --book ... --entity demo/unify/cz01-entity.toml --stages pd-dev pd-qa            # dry run
+p2p buildbook deploy   --book ... --entity demo/unify/cz01-entity.toml --stages pd-dev pd-qa --apply
+p2p buildbook deploy   --book ... --entity ... --stages pd-dev pd-qa pd-prod --apply --approved-by CAB-...
+p2p buildbook as-built --book ... --instance pd-prod --out as-built.xlsx                                 # document a system
+```
+
+The entity file names the new company code, the reference entity whose company-code rows are copied,
+the rows that differ (e.g. `[[rows.T105]]`) and the job programs from Basis (`[jobs.M105]`). DEV gets the
+missing entries in **one transport**; the agent reads every object back, releases the transport and
+**imports** it into QA (and PROD after approval) — never direct edits there — and verifies again. The output
+is a filled copy of the book: status, dates, owner, transport/task per object, the object sheets as-built,
+Transport Details and Revision History. Jobs without a program and the ReadSoft scanner installs are reported,
+not guessed. Real SAP: implement `RfcSapPd` (pyrfc) behind the same interface (`src/p2p_agents/buildbook/sap.py`).
+
+**Cutover runbook** (MTP plan, APS/KTA plans, COUPA Access, Coupa Checklist):
+
+```bash
+p2p cutover plan --reference "UNIFY_HU01_MTP_...xlsx" --spec demo/unify/cz01-entity.toml
+p2p cutover run  --runbook rollout/cutover-cz01/CZ01_cutover_runbook.xlsx --spec ... \
+                 --coupa coupa-qa --kta kta-prod --apply            # schedule it daily; --today to rehearse
+```
+
+`plan` copies the reference go-live for the next entity: names and sites replaced, dates shifted to the new
+go-live, statuses reset, owners mapped (`[owners]`), entity-specific items marked N/A (`not_applicable`) and the
+access sheet replaced with the entity's users. `run` performs each automatable activity **on its planned date**
+(rules in `config/cutover/rules.toml`): Coupa users + roles + invoicing licences, entity configuration through
+the tested template roll-out, company address, GL check, notifications off/on around the cutover load,
+KTA users and migration-PO routing, a Coupa smoke test, and the Go/No-Go readiness pack. Everything else stays
+with its owner and is chased (overdue flagged). The runbook is updated in place with status and evidence, and
+`cutover-readout.md` gives the Go/No-Go view. Production needs `--approved-by`.
+
 ## Tests
 
 ```bash

@@ -70,3 +70,22 @@ platform = "ariba"
 bundle_dir = "demo/data/ariba/prod"
 outbox_dir = "demo/outbox/ariba"
 is_production = true
+
+# SAP Process Director systems (simulated in demo/mock_server.py; real ones: base_url = "rfc://<host>" + RFC user)
+[pd-dev]
+platform = "sap_pd"
+base_url = "http://127.0.0.1:8765/sap-pd-dev"
+
+[pd-qa]
+platform = "sap_pd"
+base_url = "http://127.0.0.1:8765/sap-pd-qa"
+
+[pd-prod]
+platform = "sap_pd"
+base_url = "http://127.0.0.1:8765/sap-pd-prod"
+is_production = true
+
+# Kofax TotalAgility (capture) production
+[kta-prod]
+platform = "kta"
+base_url = "http://127.0.0.1:8765/kta-prod"

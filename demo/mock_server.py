@@ -20,12 +20,98 @@ PORT = 8765
 STATE: dict = {}
 
 
+SAP_STATE = Path(__file__).parent / "state" / "sap"  # seeded by `p2p buildbook seed-demo` (git-ignored)
+SAP_SYSTEMS = {"pd-dev": "TRD", "pd-qa": "TRQ", "pd-prod": "TP1"}  # instance -> SAP system ID
+
+
 def reset() -> None:
     STATE.clear()
     STATE["coupa"] = {inst: json.loads((DATA / f"coupa-{inst}.json").read_text(encoding="utf-8"))
                       for inst in ("sbx", "prod", "dev", "qa")}
+    for objects in STATE["coupa"].values():  # resources used by the cutover runbook
+        objects.setdefault("settings", [{"id": 1, "name": "invoice_notifications", "enabled": True}])
+        objects.setdefault("addresses", [])
+        objects.setdefault("invoices", [])
     STATE["sn"] = json.loads((DATA / "servicenow.json").read_text(encoding="utf-8"))
     STATE["next_id"] = 1000
+    # SAP Process Director systems: customizing tables (by build-book object sheet), transports, jobs
+    STATE["sap"] = {}
+    for inst, sid in SAP_SYSTEMS.items():
+        f = SAP_STATE / f"{inst}.json"
+        STATE["sap"][inst] = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"tables": {}, "jobs": []}
+        STATE["sap"][inst]["sid"] = sid
+    STATE["sap_transports"] = {}
+    STATE["sap_seq"] = 900100
+    # Kofax TotalAgility (capture): users and the migration-PO routing table
+    STATE["kta"] = {"prod": {"users": [], "migration_pos": [], "routing": {"enabled": False}}}
+
+
+def _sap(handler, method: str, inst: str, parts: list[str]) -> None:
+    """/sap-<inst>/tables/<sheet> | /transports[/<tr>/release|import] | /jobs"""
+    sys = STATE["sap"].get(inst)
+    if sys is None:
+        return handler._send(404, {"error": f"unknown SAP system {inst}"})
+    if parts[:1] == ["tables"] and len(parts) == 2:
+        table = sys["tables"].setdefault(parts[1], {"columns": [], "rows": []})
+        if method == "GET":
+            return handler._send(200, table)
+        body = handler._body()
+        tr = STATE["sap_transports"].get(body.get("transport", ""))
+        if not tr or tr["source"] != inst or tr["status"] != "modifiable":
+            return handler._send(400, {"error": "changes need an open (modifiable) transport of this system"})
+        table["columns"] = table["columns"] or body["columns"]
+        have = {json.dumps(r, sort_keys=True) for r in table["rows"]}
+        new = [r for r in body["rows"] if json.dumps(r, sort_keys=True) not in have]
+        table["rows"] += new
+        tr["entries"].append({"sheet": parts[1], "columns": body["columns"], "rows": new})
+        return handler._send(200, {"written": len(new)})
+    if parts == ["transports"] and method == "POST":
+        STATE["sap_seq"] += 2
+        tr_id = f"{sys['sid']}K{STATE['sap_seq']}"
+        STATE["sap_transports"][tr_id] = {"transport": tr_id, "task": f"{sys['sid']}K{STATE['sap_seq'] + 1}",
+                                          "description": handler._body().get("description", ""), "source": inst,
+                                          "status": "modifiable", "entries": [], "imported_into": []}
+        return handler._send(201, {k: STATE["sap_transports"][tr_id][k] for k in ("transport", "task", "status")})
+    if parts[:1] == ["transports"] and len(parts) == 3 and method == "POST":
+        tr = STATE["sap_transports"].get(parts[1])
+        if not tr:
+            return handler._send(404, {"error": "unknown transport"})
+        if parts[2] == "release":
+            tr["status"] = "released"
+            return handler._send(200, {"transport": tr["transport"], "status": "released"})
+        if parts[2] == "import":
+            if tr["status"] != "released":
+                return handler._send(400, {"error": "transport is not released"})
+            for e in tr["entries"]:
+                table = sys["tables"].setdefault(e["sheet"], {"columns": e["columns"], "rows": []})
+                have = {json.dumps(r, sort_keys=True) for r in table["rows"]}
+                table["rows"] += [r for r in e["rows"] if json.dumps(r, sort_keys=True) not in have]
+            tr["imported_into"].append(inst)
+            return handler._send(200, {"transport": tr["transport"], "imported_into": inst, "return_code": 0})
+    if parts == ["jobs"]:
+        if method == "GET":
+            return handler._send(200, sys["jobs"])
+        job = {**handler._body(), "status": "scheduled"}
+        sys["jobs"].append(job)
+        return handler._send(201, job)
+    return handler._send(404, {"error": "not found"})
+
+
+def _kta(handler, method: str, inst: str, parts: list[str]) -> None:
+    """/kta-<inst>/api/users | /api/migration_pos | /api/routing"""
+    kta = STATE["kta"].get(inst)
+    if kta is None or parts[:1] != ["api"] or len(parts) != 2 or parts[1] not in kta:
+        return handler._send(404, {"error": "not found"})
+    res = kta[parts[1]]
+    if method == "GET":
+        return handler._send(200, res)
+    body = handler._body()
+    if isinstance(res, dict):
+        res.update(body)
+        return handler._send(200, res)
+    items = body if isinstance(body, list) else [body]
+    res.extend(items)
+    return handler._send(201, {"added": len(items)})
 
 
 def _match_incidents(query: str) -> list[dict]:
@@ -119,6 +205,11 @@ class Handler(BaseHTTPRequestHandler):
                             return self._send(200, objects[i])
                     return self._send(404, {"error": "not found"})
             return self._send(404, {"error": "not found"})
+
+        if parts and parts[0].startswith("sap-"):
+            return _sap(self, method, parts[0][4:], parts[1:])
+        if parts and parts[0].startswith("kta-"):
+            return _kta(self, method, parts[0][4:], parts[1:])
 
         # ServiceNow: /sn/api/now/table/<table>[/<sys_id>]
         if parts[:4] == ["sn", "api", "now", "table"] and len(parts) >= 5:

@@ -1,0 +1,1210 @@
+{
+ "exported": "2026-11-23T07:27:33+00:00",
+ "runs": [
+  {
+   "name": "coupa-company-code-coupa-company-codes",
+   "template": "coupa-company-code",
+   "platform": "coupa",
+   "entities": [
+    "IN10",
+    "IN20",
+    "SG10"
+   ],
+   "answers": "coupa-company-codes.csv",
+   "stages": [
+    {
+     "instance": "coupa-dev",
+     "status": "passed",
+     "note": "re-tested: all checks pass",
+     "at": "2026-11-16T03:47:58.134052+00:00",
+     "applied": true,
+     "tests": {
+      "pass": 66,
+      "fail": 0,
+      "pending": 0,
+      "skip": 3
+     },
+     "creates": 25,
+     "updates": 0,
+     "import_files": []
+    },
+    {
+     "instance": "coupa-qa",
+     "status": "passed",
+     "note": "re-tested: all checks pass",
+     "at": "2026-11-16T03:47:59.539168+00:00",
+     "applied": true,
+     "tests": {
+      "pass": 66,
+      "fail": 0,
+      "pending": 0,
+      "skip": 3
+     },
+     "creates": 24,
+     "updates": 1,
+     "import_files": []
+    }
+   ],
+   "uat": {
+    "total": 17,
+    "executed": 6,
+    "pass": 5,
+    "fail": 1,
+    "by_entity": {
+     "IN10": {
+      "total": 6,
+      "pass": 3,
+      "fail": 1
+     },
+     "IN20": {
+      "total": 6,
+      "pass": 1,
+      "fail": 0
+     },
+     "SG10": {
+      "total": 5,
+      "pass": 1,
+      "fail": 0
+     }
+    },
+    "failed": [
+     {
+      "id": "IN10-UAT-03.2",
+      "scenario": "Tax code GST5 calculates 5%",
+      "tester": "Ravi",
+      "comments": "Invoice with GST5 showed 18% tax instead of 5%"
+     }
+    ],
+    "retest": []
+   },
+   "manual": [
+    {
+     "id": "M1",
+     "entity": "IN10",
+     "step": "Load account (segment) values for chart of accounts 'IN10 - Acme India Pvt Ltd' (account import)",
+     "done": ""
+    },
+    {
+     "id": "M2",
+     "entity": "IN10",
+     "step": "Assign Acme India Pvt Ltd buyers to content group 'Acme India Pvt Ltd Buyers'",
+     "done": ""
+    },
+    {
+     "id": "M3",
+     "entity": "IN10",
+     "step": "Confirm the Coupa → S/4HANA invoice integration maps s4-company-code for IN10",
+     "done": ""
+    },
+    {
+     "id": "M4",
+     "entity": "IN20",
+     "step": "Load account (segment) values for chart of accounts 'IN20 - Acme Services India Pvt Ltd' (account import)",
+     "done": ""
+    },
+    {
+     "id": "M5",
+     "entity": "IN20",
+     "step": "Assign Acme Services India Pvt Ltd buyers to content group 'Acme Services India Pvt Ltd Buyers'",
+     "done": ""
+    },
+    {
+     "id": "M6",
+     "entity": "IN20",
+     "step": "Confirm the Coupa → S/4HANA invoice integration maps s4-company-code for IN20",
+     "done": ""
+    },
+    {
+     "id": "M7",
+     "entity": "SG10",
+     "step": "Load account (segment) values for chart of accounts 'SG10 - Acme Singapore Pte Ltd' (account import)",
+     "done": ""
+    },
+    {
+     "id": "M8",
+     "entity": "SG10",
+     "step": "Assign Acme Singapore Pte Ltd buyers to content group 'APAC Buyers'",
+     "done": ""
+    },
+    {
+     "id": "M9",
+     "entity": "SG10",
+     "step": "Confirm the Coupa → S/4HANA invoice integration maps s4-company-code for SG10",
+     "done": ""
+    }
+   ],
+   "readiness": {
+    "score": 60,
+    "config": 100,
+    "uat": 29,
+    "manual": 0,
+    "blockers": [
+     "UAT IN10-UAT-03.2 failed: Tax code GST5 calculates 5% (Invoice with GST5 showed 18% tax instead of 5%)"
+    ],
+    "next": [
+     "execute the remaining 11 UAT case(s)",
+     "complete 9 manual step(s)"
+    ]
+   }
+  },
+  {
+   "name": "ariba-company-code-ariba-company-codes",
+   "template": "ariba-company-code",
+   "platform": "ariba",
+   "entities": [
+    "IN10",
+    "SG10"
+   ],
+   "answers": "ariba-company-codes.csv",
+   "stages": [
+    {
+     "instance": "ariba-dev",
+     "status": "pending",
+     "note": "load the import files into the realm, re-export, then run `p2p rollout verify`",
+     "at": "2026-11-16T03:47:16.245341+00:00",
+     "applied": true,
+     "tests": {
+      "pass": 13,
+      "fail": 0,
+      "pending": 17,
+      "skip": 0
+     },
+     "creates": 7,
+     "updates": 0,
+     "import_files": [
+      "demo\\outbox\\ariba-dev\\cig_cross_references.import.csv",
+      "demo\\outbox\\ariba-dev\\cig_parameters.import.csv",
+      "demo\\outbox\\ariba-dev\\lookup_tables.import.csv"
+     ]
+    }
+   ],
+   "uat": {
+    "total": 7,
+    "executed": 0,
+    "pass": 0,
+    "fail": 0,
+    "by_entity": {
+     "IN10": {
+      "total": 4,
+      "pass": 0,
+      "fail": 0
+     },
+     "SG10": {
+      "total": 3,
+      "pass": 0,
+      "fail": 0
+     }
+    },
+    "failed": [],
+    "retest": []
+   },
+   "manual": [
+    {
+     "id": "M1",
+     "entity": "IN10",
+     "step": "Upload the CIG import files from the run's outbox for each environment and activate the configuration",
+     "done": ""
+    },
+    {
+     "id": "M2",
+     "entity": "IN10",
+     "step": "Make sure purchasing unit PU_IN10 exists in Ariba (master data from S/4HANA) before UAT",
+     "done": ""
+    },
+    {
+     "id": "M3",
+     "entity": "SG10",
+     "step": "Make sure purchasing unit PU_SG_MAIN exists in Ariba (master data from S/4HANA) before UAT",
+     "done": ""
+    }
+   ],
+   "readiness": {
+    "score": 25,
+    "config": 50,
+    "uat": 0,
+    "manual": 0,
+    "blockers": [
+     "ariba-dev is pending: load the import files into the realm, re-export, then run `p2p rollout verify`"
+    ],
+    "next": [
+     "load the import files into ariba-dev, then Re-test it",
+     "execute the remaining 7 UAT case(s)",
+     "complete 3 manual step(s)"
+    ]
+   }
+  }
+ ],
+ "details": {
+  "coupa-company-code-coupa-company-codes": {
+   "name": "coupa-company-code-coupa-company-codes",
+   "template": "coupa-company-code",
+   "platform": "coupa",
+   "entities": [
+    "IN10",
+    "IN20",
+    "SG10"
+   ],
+   "answers": "coupa-company-codes.csv",
+   "stages": [
+    {
+     "instance": "coupa-dev",
+     "status": "passed",
+     "note": "re-tested: all checks pass",
+     "at": "2026-11-16T03:47:58.134052+00:00",
+     "applied": true,
+     "tests": {
+      "pass": 66,
+      "fail": 0,
+      "pending": 0,
+      "skip": 3
+     },
+     "creates": 25,
+     "updates": 0,
+     "import_files": [],
+     "problems": [],
+     "issues": [],
+     "failed_changes": []
+    },
+    {
+     "instance": "coupa-qa",
+     "status": "passed",
+     "note": "re-tested: all checks pass",
+     "at": "2026-11-16T03:47:59.539168+00:00",
+     "applied": true,
+     "tests": {
+      "pass": 66,
+      "fail": 0,
+      "pending": 0,
+      "skip": 3
+     },
+     "creates": 24,
+     "updates": 1,
+     "import_files": [],
+     "problems": [],
+     "issues": [],
+     "failed_changes": []
+    }
+   ],
+   "uat": {
+    "total": 17,
+    "executed": 6,
+    "pass": 5,
+    "fail": 1,
+    "by_entity": {
+     "IN10": {
+      "total": 6,
+      "pass": 3,
+      "fail": 1
+     },
+     "IN20": {
+      "total": 6,
+      "pass": 1,
+      "fail": 0
+     },
+     "SG10": {
+      "total": 5,
+      "pass": 1,
+      "fail": 0
+     }
+    },
+    "failed": [
+     {
+      "id": "IN10-UAT-03.2",
+      "scenario": "Tax code GST5 calculates 5%",
+      "tester": "Ravi",
+      "comments": "Invoice with GST5 showed 18% tax instead of 5%"
+     }
+    ],
+    "retest": []
+   },
+   "manual": [
+    {
+     "id": "M1",
+     "entity": "IN10",
+     "step": "Load account (segment) values for chart of accounts 'IN10 - Acme India Pvt Ltd' (account import)",
+     "done": ""
+    },
+    {
+     "id": "M2",
+     "entity": "IN10",
+     "step": "Assign Acme India Pvt Ltd buyers to content group 'Acme India Pvt Ltd Buyers'",
+     "done": ""
+    },
+    {
+     "id": "M3",
+     "entity": "IN10",
+     "step": "Confirm the Coupa → S/4HANA invoice integration maps s4-company-code for IN10",
+     "done": ""
+    },
+    {
+     "id": "M4",
+     "entity": "IN20",
+     "step": "Load account (segment) values for chart of accounts 'IN20 - Acme Services India Pvt Ltd' (account import)",
+     "done": ""
+    },
+    {
+     "id": "M5",
+     "entity": "IN20",
+     "step": "Assign Acme Services India Pvt Ltd buyers to content group 'Acme Services India Pvt Ltd Buyers'",
+     "done": ""
+    },
+    {
+     "id": "M6",
+     "entity": "IN20",
+     "step": "Confirm the Coupa → S/4HANA invoice integration maps s4-company-code for IN20",
+     "done": ""
+    },
+    {
+     "id": "M7",
+     "entity": "SG10",
+     "step": "Load account (segment) values for chart of accounts 'SG10 - Acme Singapore Pte Ltd' (account import)",
+     "done": ""
+    },
+    {
+     "id": "M8",
+     "entity": "SG10",
+     "step": "Assign Acme Singapore Pte Ltd buyers to content group 'APAC Buyers'",
+     "done": ""
+    },
+    {
+     "id": "M9",
+     "entity": "SG10",
+     "step": "Confirm the Coupa → S/4HANA invoice integration maps s4-company-code for SG10",
+     "done": ""
+    }
+   ],
+   "readiness": {
+    "score": 60,
+    "config": 100,
+    "uat": 29,
+    "manual": 0,
+    "blockers": [
+     "UAT IN10-UAT-03.2 failed: Tax code GST5 calculates 5% (Invoice with GST5 showed 18% tax instead of 5%)"
+    ],
+    "next": [
+     "execute the remaining 11 UAT case(s)",
+     "complete 9 manual step(s)"
+    ]
+   },
+   "checklist": [
+    {
+     "#": "1",
+     "Entity": "IN10",
+     "Configuration": "Chart of accounts (parent of accounts, approval rules and tax codes)",
+     "Key": "IN10 - Acme India Pvt Ltd",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "2",
+     "Entity": "IN10",
+     "Configuration": "Lookup values, e.g. the company code segment of the chart of accounts",
+     "Key": "Company Code|IN10",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "3",
+     "Entity": "IN10, IN20",
+     "Configuration": "Tax codes",
+     "Key": "GST18",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ updated, verified"
+    },
+    {
+     "#": "4",
+     "Entity": "IN10, IN20",
+     "Configuration": "Tax codes",
+     "Key": "GST5",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "5",
+     "Entity": "IN10",
+     "Configuration": "Content groups (business groups) controlling catalogue and supplier visibility",
+     "Key": "Acme India Pvt Ltd Buyers",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "6",
+     "Entity": "IN10",
+     "Configuration": "Approval chains and their approver steps",
+     "Key": "IN10 AP Approval",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "7",
+     "Entity": "IN10",
+     "Configuration": "Approval chains and their approver steps",
+     "Key": "IN10 Finance Approval",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "8",
+     "Entity": "IN10",
+     "Configuration": "Dynamic approval rules (conditions and the chains they route to)",
+     "Key": "IN10 invoices",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "9",
+     "Entity": "IN10",
+     "Configuration": "Dynamic approval rules (conditions and the chains they route to)",
+     "Key": "IN10 invoices over limit",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "10",
+     "Entity": "IN10, IN20, SG10",
+     "Configuration": "Custom fields on requisitions, invoices and suppliers",
+     "Key": "invoice|s4-company-code",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "11",
+     "Entity": "IN20",
+     "Configuration": "Chart of accounts (parent of accounts, approval rules and tax codes)",
+     "Key": "IN20 - Acme Services India Pvt Ltd",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "12",
+     "Entity": "IN20",
+     "Configuration": "Lookup values, e.g. the company code segment of the chart of accounts",
+     "Key": "Company Code|IN20",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "13",
+     "Entity": "IN20",
+     "Configuration": "Content groups (business groups) controlling catalogue and supplier visibility",
+     "Key": "Acme Services India Pvt Ltd Buyers",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "14",
+     "Entity": "IN20",
+     "Configuration": "Approval chains and their approver steps",
+     "Key": "IN20 AP Approval",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "15",
+     "Entity": "IN20",
+     "Configuration": "Approval chains and their approver steps",
+     "Key": "IN20 Finance Approval",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "16",
+     "Entity": "IN20",
+     "Configuration": "Dynamic approval rules (conditions and the chains they route to)",
+     "Key": "IN20 invoices",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "17",
+     "Entity": "IN20",
+     "Configuration": "Dynamic approval rules (conditions and the chains they route to)",
+     "Key": "IN20 invoices over limit",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "18",
+     "Entity": "SG10",
+     "Configuration": "Chart of accounts (parent of accounts, approval rules and tax codes)",
+     "Key": "SG10 - Acme Singapore Pte Ltd",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "19",
+     "Entity": "SG10",
+     "Configuration": "Lookup values, e.g. the company code segment of the chart of accounts",
+     "Key": "Company Code|SG10",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "20",
+     "Entity": "SG10",
+     "Configuration": "Tax codes",
+     "Key": "GST9",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "21",
+     "Entity": "SG10",
+     "Configuration": "Content groups (business groups) controlling catalogue and supplier visibility",
+     "Key": "APAC Buyers",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "22",
+     "Entity": "SG10",
+     "Configuration": "Approval chains and their approver steps",
+     "Key": "SG10 AP Approval",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "23",
+     "Entity": "SG10",
+     "Configuration": "Approval chains and their approver steps",
+     "Key": "SG10 Finance Approval",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "24",
+     "Entity": "SG10",
+     "Configuration": "Dynamic approval rules (conditions and the chains they route to)",
+     "Key": "SG10 invoices",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    },
+    {
+     "#": "25",
+     "Entity": "SG10",
+     "Configuration": "Dynamic approval rules (conditions and the chains they route to)",
+     "Key": "SG10 invoices over limit",
+     "coupa-dev": "✅ created, verified",
+     "coupa-qa": "✅ created, verified"
+    }
+   ]
+  },
+  "ariba-company-code-ariba-company-codes": {
+   "name": "ariba-company-code-ariba-company-codes",
+   "template": "ariba-company-code",
+   "platform": "ariba",
+   "entities": [
+    "IN10",
+    "SG10"
+   ],
+   "answers": "ariba-company-codes.csv",
+   "stages": [
+    {
+     "instance": "ariba-dev",
+     "status": "pending",
+     "note": "load the import files into the realm, re-export, then run `p2p rollout verify`",
+     "at": "2026-11-16T03:47:16.245341+00:00",
+     "applied": true,
+     "tests": {
+      "pass": 13,
+      "fail": 0,
+      "pending": 17,
+      "skip": 0
+     },
+     "creates": 7,
+     "updates": 0,
+     "import_files": [
+      "demo\\outbox\\ariba-dev\\cig_cross_references.import.csv",
+      "demo\\outbox\\ariba-dev\\cig_parameters.import.csv",
+      "demo\\outbox\\ariba-dev\\lookup_tables.import.csv"
+     ],
+     "problems": [
+      {
+       "id": "CFG-001",
+       "category": "configured",
+       "entities": "IN10, SG10",
+       "object_type": "lookup_tables",
+       "key": "COMPANY_CODE_MAP",
+       "description": "Lookup tables used by CIG mappings and Ariba guided buying: COMPANY_CODE_MAP",
+       "status": "pending",
+       "detail": "import file written; load it and re-export, then run `p2p rollout verify`"
+      },
+      {
+       "id": "CFG-003",
+       "category": "configured",
+       "entities": "IN10, SG10",
+       "object_type": "cig_parameters",
+       "key": "InvoiceDetailRequest|CompanyCodeMapping",
+       "description": "CIG mapping parameters (per document type and trading relationship): InvoiceDetailRequest|CompanyCodeMapping",
+       "status": "pending",
+       "detail": "import file written; load it and re-export, then run `p2p rollout verify`"
+      },
+      {
+       "id": "CFG-005",
+       "category": "configured",
+       "entities": "IN10",
+       "object_type": "cig_cross_references",
+       "key": "COMPANY_CODE_MAP|IN10",
+       "description": "CIG cross-reference / value-mapping entries: COMPANY_CODE_MAP|IN10",
+       "status": "pending",
+       "detail": "import file written; load it and re-export, then run `p2p rollout verify`"
+      },
+      {
+       "id": "CFG-006",
+       "category": "configured",
+       "entities": "IN10",
+       "object_type": "cig_cross_references",
+       "key": "TAX_MAP|GST18",
+       "description": "CIG cross-reference / value-mapping entries: TAX_MAP|GST18",
+       "status": "pending",
+       "detail": "import file written; load it and re-export, then run `p2p rollout verify`"
+      },
+      {
+       "id": "CFG-007",
+       "category": "configured",
+       "entities": "IN10",
+       "object_type": "cig_cross_references",
+       "key": "TAX_MAP|GST5",
+       "description": "CIG cross-reference / value-mapping entries: TAX_MAP|GST5",
+       "status": "pending",
+       "detail": "import file written; load it and re-export, then run `p2p rollout verify`"
+      },
+      {
+       "id": "CFG-008",
+       "category": "configured",
+       "entities": "SG10",
+       "object_type": "cig_cross_references",
+       "key": "COMPANY_CODE_MAP|SG10",
+       "description": "CIG cross-reference / value-mapping entries: COMPANY_CODE_MAP|SG10",
+       "status": "pending",
+       "detail": "import file written; load it and re-export, then run `p2p rollout verify`"
+      },
+      {
+       "id": "CFG-009",
+       "category": "configured",
+       "entities": "SG10",
+       "object_type": "cig_cross_references",
+       "key": "TAX_MAP|GST9",
+       "description": "CIG cross-reference / value-mapping entries: TAX_MAP|GST9",
+       "status": "pending",
+       "detail": "import file written; load it and re-export, then run `p2p rollout verify`"
+      },
+      {
+       "id": "REF-001",
+       "category": "reference",
+       "entities": "IN10, SG10",
+       "object_type": "cig_parameters",
+       "key": "InvoiceDetailRequest|CompanyCodeMapping",
+       "description": "cig_parameters 'InvoiceDetailRequest|CompanyCodeMapping' → lookup_tables 'COMPANY_CODE_MAP'",
+       "status": "pending",
+       "detail": "created by this roll-out; awaiting import"
+      },
+      {
+       "id": "REF-003",
+       "category": "reference",
+       "entities": "IN10",
+       "object_type": "cig_cross_references",
+       "key": "COMPANY_CODE_MAP|IN10",
+       "description": "cig_cross_references 'COMPANY_CODE_MAP|IN10' → lookup_tables 'COMPANY_CODE_MAP'",
+       "status": "pending",
+       "detail": "created by this roll-out; awaiting import"
+      },
+      {
+       "id": "REF-006",
+       "category": "reference",
+       "entities": "SG10",
+       "object_type": "cig_cross_references",
+       "key": "COMPANY_CODE_MAP|SG10",
+       "description": "cig_cross_references 'COMPANY_CODE_MAP|SG10' → lookup_tables 'COMPANY_CODE_MAP'",
+       "status": "pending",
+       "detail": "created by this roll-out; awaiting import"
+      },
+      {
+       "id": "RULE-001 IN10/CC-MAP",
+       "category": "rule",
+       "entities": "IN10",
+       "object_type": "cig_cross_references",
+       "key": "COMPANY_CODE_MAP|IN10",
+       "description": "Company code IN10 maps to purchasing unit PU_IN10",
+       "status": "pending",
+       "detail": "cig_cross_references 'COMPANY_CODE_MAP|IN10' not found in ariba-dev"
+      },
+      {
+       "id": "RULE-002 IN10/TAX-MAP",
+       "category": "rule",
+       "entities": "IN10",
+       "object_type": "cig_cross_references",
+       "key": "TAX_MAP|GST18",
+       "description": "Tax code GST18 maps to S/4HANA tax code G8",
+       "status": "pending",
+       "detail": "cig_cross_references 'TAX_MAP|GST18' not found in ariba-dev"
+      },
+      {
+       "id": "RULE-003 IN10/TAX-MAP",
+       "category": "rule",
+       "entities": "IN10",
+       "object_type": "cig_cross_references",
+       "key": "TAX_MAP|GST5",
+       "description": "Tax code GST5 maps to S/4HANA tax code G5",
+       "status": "pending",
+       "detail": "cig_cross_references 'TAX_MAP|GST5' not found in ariba-dev"
+      },
+      {
+       "id": "RULE-004 IN10/CC-MAPPING-ON",
+       "category": "rule",
+       "entities": "IN10",
+       "object_type": "cig_parameters",
+       "key": "InvoiceDetailRequest|CompanyCodeMapping",
+       "description": "Company code mapping is enabled for invoices",
+       "status": "pending",
+       "detail": "cig_parameters 'InvoiceDetailRequest|CompanyCodeMapping' not found in ariba-dev"
+      },
+      {
+       "id": "RULE-005 SG10/CC-MAP",
+       "category": "rule",
+       "entities": "SG10",
+       "object_type": "cig_cross_references",
+       "key": "COMPANY_CODE_MAP|SG10",
+       "description": "Company code SG10 maps to purchasing unit PU_SG_MAIN",
+       "status": "pending",
+       "detail": "cig_cross_references 'COMPANY_CODE_MAP|SG10' not found in ariba-dev"
+      },
+      {
+       "id": "RULE-006 SG10/TAX-MAP",
+       "category": "rule",
+       "entities": "SG10",
+       "object_type": "cig_cross_references",
+       "key": "TAX_MAP|GST9",
+       "description": "Tax code GST9 maps to S/4HANA tax code S9",
+       "status": "pending",
+       "detail": "cig_cross_references 'TAX_MAP|GST9' not found in ariba-dev"
+      },
+      {
+       "id": "RULE-007 SG10/CC-MAPPING-ON",
+       "category": "rule",
+       "entities": "SG10",
+       "object_type": "cig_parameters",
+       "key": "InvoiceDetailRequest|CompanyCodeMapping",
+       "description": "Company code mapping is enabled for invoices",
+       "status": "pending",
+       "detail": "cig_parameters 'InvoiceDetailRequest|CompanyCodeMapping' not found in ariba-dev"
+      }
+     ],
+     "issues": [],
+     "failed_changes": []
+    }
+   ],
+   "uat": {
+    "total": 7,
+    "executed": 0,
+    "pass": 0,
+    "fail": 0,
+    "by_entity": {
+     "IN10": {
+      "total": 4,
+      "pass": 0,
+      "fail": 0
+     },
+     "SG10": {
+      "total": 3,
+      "pass": 0,
+      "fail": 0
+     }
+    },
+    "failed": [],
+    "retest": []
+   },
+   "manual": [
+    {
+     "id": "M1",
+     "entity": "IN10",
+     "step": "Upload the CIG import files from the run's outbox for each environment and activate the configuration",
+     "done": ""
+    },
+    {
+     "id": "M2",
+     "entity": "IN10",
+     "step": "Make sure purchasing unit PU_IN10 exists in Ariba (master data from S/4HANA) before UAT",
+     "done": ""
+    },
+    {
+     "id": "M3",
+     "entity": "SG10",
+     "step": "Make sure purchasing unit PU_SG_MAIN exists in Ariba (master data from S/4HANA) before UAT",
+     "done": ""
+    }
+   ],
+   "readiness": {
+    "score": 25,
+    "config": 50,
+    "uat": 0,
+    "manual": 0,
+    "blockers": [
+     "ariba-dev is pending: load the import files into the realm, re-export, then run `p2p rollout verify`"
+    ],
+    "next": [
+     "load the import files into ariba-dev, then Re-test it",
+     "execute the remaining 7 UAT case(s)",
+     "complete 3 manual step(s)"
+    ]
+   },
+   "checklist": [
+    {
+     "#": "1",
+     "Entity": "IN10, SG10",
+     "Configuration": "Lookup tables used by CIG mappings and Ariba guided buying",
+     "Key": "COMPANY_CODE_MAP",
+     "ariba-dev": "⏳ created (import file), awaiting load"
+    },
+    {
+     "#": "2",
+     "Entity": "IN10, SG10",
+     "Configuration": "Lookup tables used by CIG mappings and Ariba guided buying",
+     "Key": "TAX_MAP",
+     "ariba-dev": "✅ already correct, verified"
+    },
+    {
+     "#": "3",
+     "Entity": "IN10, SG10",
+     "Configuration": "CIG mapping parameters (per document type and trading relationship)",
+     "Key": "InvoiceDetailRequest|CompanyCodeMapping",
+     "ariba-dev": "⏳ created (import file), awaiting load"
+    },
+    {
+     "#": "4",
+     "Entity": "IN10, SG10",
+     "Configuration": "CIG mapping parameters (per document type and trading relationship)",
+     "Key": "InvoiceDetailRequest|TaxCodeMapping",
+     "ariba-dev": "✅ already correct, verified"
+    },
+    {
+     "#": "5",
+     "Entity": "IN10",
+     "Configuration": "CIG cross-reference / value-mapping entries",
+     "Key": "COMPANY_CODE_MAP|IN10",
+     "ariba-dev": "⏳ created (import file), awaiting load"
+    },
+    {
+     "#": "6",
+     "Entity": "IN10",
+     "Configuration": "CIG cross-reference / value-mapping entries",
+     "Key": "TAX_MAP|GST18",
+     "ariba-dev": "⏳ created (import file), awaiting load"
+    },
+    {
+     "#": "7",
+     "Entity": "IN10",
+     "Configuration": "CIG cross-reference / value-mapping entries",
+     "Key": "TAX_MAP|GST5",
+     "ariba-dev": "⏳ created (import file), awaiting load"
+    },
+    {
+     "#": "8",
+     "Entity": "SG10",
+     "Configuration": "CIG cross-reference / value-mapping entries",
+     "Key": "COMPANY_CODE_MAP|SG10",
+     "ariba-dev": "⏳ created (import file), awaiting load"
+    },
+    {
+     "#": "9",
+     "Entity": "SG10",
+     "Configuration": "CIG cross-reference / value-mapping entries",
+     "Key": "TAX_MAP|GST9",
+     "ariba-dev": "⏳ created (import file), awaiting load"
+    }
+   ]
+  }
+ },
+ "roi": {
+  "objects": 57,
+  "tests": 145,
+  "uat_cases": 24,
+  "answers_read": 0,
+  "fixes": 0,
+  "company_codes": 5,
+  "hours": 35.8,
+  "days": 4.5,
+  "money": 89583,
+  "currency": "₹",
+  "rates": {
+   "currency": "₹",
+   "hourly_rate": 2500,
+   "minutes_per_object": 20,
+   "minutes_per_test": 2,
+   "minutes_per_uat_case": 30,
+   "minutes_per_answer": 3,
+   "minutes_per_fix": 90
+  }
+ },
+ "consistency": {
+  "findings": [],
+  "matrix": {
+   "questions": [
+    "company_code",
+    "legal_entity",
+    "country",
+    "currency",
+    "tax_codes",
+    "invoice_approval_limit",
+    "ap_approver",
+    "finance_approver",
+    "buyer_group",
+    "purchasing_unit"
+   ],
+   "entities": [
+    {
+     "code": "IN10",
+     "template": "coupa-company-code",
+     "origin": "rolled out (coupa-company-code-coupa-company-codes)"
+    },
+    {
+     "code": "IN20",
+     "template": "coupa-company-code",
+     "origin": "rolled out (coupa-company-code-coupa-company-codes)"
+    },
+    {
+     "code": "SG10",
+     "template": "coupa-company-code",
+     "origin": "rolled out (coupa-company-code-coupa-company-codes)"
+    },
+    {
+     "code": "IN10",
+     "template": "ariba-company-code",
+     "origin": "rolled out (ariba-company-code-ariba-company-codes)"
+    },
+    {
+     "code": "SG10",
+     "template": "ariba-company-code",
+     "origin": "rolled out (ariba-company-code-ariba-company-codes)"
+    }
+   ],
+   "cells": [
+    [
+     "IN10",
+     "IN20",
+     "SG10",
+     "IN10",
+     "SG10"
+    ],
+    [
+     "Acme India Pvt Ltd",
+     "Acme Services India Pvt Ltd",
+     "Acme Singapore Pte Ltd",
+     "Acme India Pvt Ltd",
+     "Acme Singapore Pte Ltd"
+    ],
+    [
+     "IN",
+     "IN",
+     "SG",
+     "",
+     ""
+    ],
+    [
+     "INR",
+     "INR",
+     "SGD",
+     "",
+     ""
+    ],
+    [
+     "GST18 18, GST5 5",
+     "GST18 18, GST5 5",
+     "GST9 9",
+     "GST18, GST5",
+     "GST9"
+    ],
+    [
+     "100,000",
+     "250,000",
+     "10,000",
+     "",
+     ""
+    ],
+    [
+     "ap.india",
+     "ap.india",
+     "ap.sg",
+     "",
+     ""
+    ],
+    [
+     "cfo.india",
+     "cfo.india",
+     "apac.controller",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "APAC Buyers",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     "PU_SG_MAIN"
+    ]
+   ],
+   "flags": [
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   ]
+  },
+  "company_codes": 5,
+  "flagged_cells": 0
+ },
+ "watch": {
+  "last_check": "2026-11-16T09:17:54",
+  "checked": [
+   "coupa-company-code-coupa-company-codes/coupa-dev",
+   "coupa-company-code-coupa-company-codes/coupa-qa"
+  ],
+  "new_alerts": [],
+  "alerts": [],
+  "errors": [],
+  "every_minutes": 0
+ },
+ "templates": [
+  {
+   "name": "ariba-company-code",
+   "platform": "ariba",
+   "description": "Ariba invoicing CIG mappings per S/4HANA company code",
+   "questions": 4,
+   "objects": 6,
+   "uat_cases": 3
+  },
+  {
+   "name": "coupa-company-code",
+   "platform": "coupa",
+   "description": "Coupa invoicing baseline per S/4HANA company code",
+   "questions": 9,
+   "objects": 9,
+   "uat_cases": 5
+  }
+ ],
+ "envs": [
+  {
+   "name": "coupa-sbx",
+   "platform": "coupa",
+   "production": false
+  },
+  {
+   "name": "coupa-prod",
+   "platform": "coupa",
+   "production": true
+  },
+  {
+   "name": "coupa-dev",
+   "platform": "coupa",
+   "production": false
+  },
+  {
+   "name": "coupa-qa",
+   "platform": "coupa",
+   "production": false
+  },
+  {
+   "name": "ariba-dev",
+   "platform": "ariba",
+   "production": false
+  },
+  {
+   "name": "ariba-qa",
+   "platform": "ariba",
+   "production": false
+  },
+  {
+   "name": "pdap-dev",
+   "platform": "pdap",
+   "production": false
+  },
+  {
+   "name": "pdap-prod",
+   "platform": "pdap",
+   "production": true
+  },
+  {
+   "name": "ariba-test",
+   "platform": "ariba",
+   "production": false
+  },
+  {
+   "name": "ariba-prod",
+   "platform": "ariba",
+   "production": true
+  }
+ ]
+}

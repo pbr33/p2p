@@ -1,0 +1,2 @@
+company_code,legal_entity,country,currency,tax_codes,invoice_approval_limit,ap_approver,finance_approver,buyer_group
+CZ01,Czech Republic (sample) s.r.o.,CZ,CZK,DPH21:21:DPH 21%;DPH12:12:DPH 12%,250000,SESA900001,SESA900003,

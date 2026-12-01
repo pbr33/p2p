@@ -394,6 +394,106 @@ def cmd_consistency(args) -> None:
     sys.exit(1 if any(f["severity"] == "error" for f in r["findings"]) else 0)
 
 
+def _sap(name: str):
+    from p2p_agents.buildbook.sap import connect
+    from p2p_agents.settings import load_instance
+
+    return connect(load_instance(name))
+
+
+def cmd_buildbook_inspect(args) -> None:
+    from p2p_agents.buildbook import load_book
+
+    book = load_book(args.book)
+    s = book.summary()
+    print(f"{book.path.name}: {s['objects']} objects ({s['in_scope']} in scope, {s['not_required']} not required); "
+          f"{s['tables']} object sheets with {s['entries']} entries")
+    print(f"  automatable through transports: {s['by_kind'].get('transport', 0)}  ·  background jobs: "
+          f"{s['by_kind'].get('job', 0)}  ·  outside SAP (manual): {s['by_kind'].get('manual', 0)}")
+
+
+def cmd_buildbook_seed_demo(args) -> None:
+    """Demo only: load the reference build into the simulated SAP systems (the existing landscape)."""
+    import httpx
+
+    from p2p_agents.buildbook import load_book
+
+    book = load_book(args.book)
+    state = Path("demo/state/sap")
+    state.mkdir(parents=True, exist_ok=True)
+    tables = {s: {"columns": t.columns, "rows": t.rows} for s, t in book.tables.items()
+              if any(o.sheet == s and o.in_scope for o in book.objects)}
+    for inst in ("pd-dev", "pd-qa", "pd-prod"):
+        (state / f"{inst}.json").write_text(json.dumps({"tables": tables, "jobs": []}), encoding="utf-8")
+    try:
+        httpx.post("http://127.0.0.1:8765/reset", timeout=10)
+        reloaded = " and reloaded the mock server"
+    except httpx.HTTPError:
+        reloaded = " (start demo/mock_server.py to use them)"
+    print(f"Seeded pd-dev, pd-qa, pd-prod with {len(tables)} reference objects from {book.path.name}{reloaded}")
+
+
+def cmd_buildbook_deploy(args) -> None:
+    from p2p_agents.buildbook import load_book
+    from p2p_agents.buildbook.engine import BuildBookAgent, load_entity
+
+    agent = BuildBookAgent(load_book(args.book))
+    entity = load_entity(args.entity)
+    stages = [_sap(s.strip()) for arg in args.stages for s in arg.split(",") if s.strip()]
+    r = agent.deploy(entity, stages, apply=args.apply, approved_by=args.approved_by or "")
+    if r["entries_to_add"]:
+        print(f"{entity.company_code}: {r['entries_to_add']} entries to add across {len(r['plan'])} objects "
+              f"({', '.join(f'{k}+{v}' for k, v in r['plan'].items())})")
+    else:
+        print(f"{entity.company_code}: nothing new for {args.stages[0]}"
+              + (f"; promoting the existing transport ({', '.join(f'{k}+{v}' for k, v in r['plan'].items())})"
+                 if r.get("plan") else ""))
+    if not args.apply:
+        print("Dry run. Re-run with --apply to configure DEV, release the transport and import it into the next systems.")
+        return
+    for s in r["stages"]:
+        print(f"  {s['instance']}: {s['status'].upper()}  transport {s['transport'] or '-'}  written {s['written']}  "
+              f"verified {s['verified']}  failed {', '.join(s['failed']) or '-'}  jobs {len(s['jobs'])}")
+    print(f"Filled build book: {r['book']}\nReport: {r['report']}")
+    sys.exit(0 if all(s["status"] == "passed" for s in r["stages"]) else 1)
+
+
+def cmd_buildbook_as_built(args) -> None:
+    from p2p_agents.buildbook import load_book
+    from p2p_agents.buildbook.engine import BuildBookAgent
+
+    r = BuildBookAgent(load_book(args.book)).as_built(_sap(args.instance), args.out)
+    print(f"As-built book: {r['book']} ({r['objects_with_entries']} objects with entries, "
+          f"{r['in_scope_but_empty']} in scope but empty)")
+
+
+def cmd_cutover_plan(args) -> None:
+    from p2p_agents.cutover.runbook import generate_runbook, load_spec
+
+    spec = load_spec(args.spec)
+    out = args.out or f"rollout/cutover-{spec.company_code.lower()}/{spec.company_code}_cutover_runbook.xlsx"
+    r = generate_runbook(args.reference, spec, out)
+    print(f"Runbook for {spec.company_code} {spec.name}: {r['runbook']}\n  {r['activities']} activities, "
+          f"{r['dates_shifted']} dates shifted by {r['shift_days']} days to go-live {spec.go_live:%d-%b-%Y}, "
+          f"{r['users']} users in the access sheet")
+
+
+def cmd_cutover_run(args) -> None:
+    from datetime import date
+
+    from p2p_agents.cutover.engine import CutoverAgent
+    from p2p_agents.cutover.runbook import load_runbook, load_spec
+
+    agent = CutoverAgent(load_runbook(args.runbook), load_spec(args.spec), coupa=args.coupa, kta=args.kta)
+    today = date.fromisoformat(args.today) if args.today else None
+    r = agent.run(apply=args.apply, approved_by=args.approved_by or "", today=today)
+    print(f"Automated activities: {', '.join(f'{v} {k}' for k, v in sorted(r['automated'].items())) or 'none'}")
+    print(f"Owner actions chased: {r['owner_actions']} ({r['overdue']} overdue)")
+    print(f"Runbook: {r['runbook']}\nReadout: {r['readout']}")
+    if not args.apply:
+        print("Dry run. Re-run with --apply to perform the automated activities.")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="p2p", description="Agentic P2P orchestration and run-support")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -495,6 +595,44 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("watch", help="re-test passed environments and alert on configuration drift")
     p.add_argument("--every", type=int, default=0, metavar="MIN", help="repeat every MIN minutes (default: once)")
     p.set_defaults(func=cmd_watch)
+    p = sub.add_parser("buildbook", help="Process Director build book: fill it, deploy it through transports, verify it")
+    bsub = p.add_subparsers(dest="buildbook_command", required=True)
+    b = bsub.add_parser("inspect", help="what the build book contains and what can be automated")
+    b.add_argument("--book", required=True)
+    b.set_defaults(func=cmd_buildbook_inspect)
+    b = bsub.add_parser("seed-demo", help="demo: load the reference build into the simulated SAP systems")
+    b.add_argument("--book", required=True)
+    b.set_defaults(func=cmd_buildbook_seed_demo)
+    b = bsub.add_parser("deploy", help="configure a new entity: DEV in a transport, verify, release, import into QA/PROD")
+    b.add_argument("--book", required=True)
+    b.add_argument("--entity", required=True, help="entity file (.toml): company code, reference, extra rows, jobs")
+    b.add_argument("--stages", nargs="+", required=True, help="SAP systems in order, e.g. pd-dev pd-qa")
+    b.add_argument("--apply", action="store_true")
+    b.add_argument("--approved-by", help="change reference (required for production systems)")
+    b.set_defaults(func=cmd_buildbook_deploy)
+    b = bsub.add_parser("as-built", help="fill the build book from what a system contains")
+    b.add_argument("--book", required=True)
+    b.add_argument("--instance", required=True)
+    b.add_argument("--out", required=True)
+    b.set_defaults(func=cmd_buildbook_as_built)
+
+    p = sub.add_parser("cutover", help="cutover runbook: generate it for the next entity and run it")
+    csub = p.add_subparsers(dest="cutover_command", required=True)
+    c = csub.add_parser("plan", help="generate the next entity's runbook from a reference go-live")
+    c.add_argument("--reference", required=True, help="reference runbook (.xlsx), e.g. the HU01 one")
+    c.add_argument("--spec", required=True, help="entity file (.toml) with [entity] and [cutover]")
+    c.add_argument("--out")
+    c.set_defaults(func=cmd_cutover_plan)
+    c = csub.add_parser("run", help="perform the automated activities due today, chase the rest, fill the runbook")
+    c.add_argument("--runbook", required=True)
+    c.add_argument("--spec", required=True)
+    c.add_argument("--coupa", required=True, help="Coupa instance, e.g. coupa-qa or coupa-prod")
+    c.add_argument("--kta", help="KTA instance, e.g. kta-prod")
+    c.add_argument("--today", help="run as if today were this date (YYYY-MM-DD), e.g. to rehearse the cutover window")
+    c.add_argument("--apply", action="store_true")
+    c.add_argument("--approved-by", help="change reference (required for production)")
+    c.set_defaults(func=cmd_cutover_run)
+
     p = sub.add_parser("consistency", help="conflicts and outliers across all company codes (exit 1 on conflicts)")
     p.set_defaults(func=cmd_consistency)
 

@@ -1,0 +1,66 @@
+# SAMPLE next Unify entity (replace with the real one). Used by both:
+#   p2p buildbook deploy  — Process Director build ([entity], [rows.*], [jobs.*])
+#   p2p cutover plan/run  — cutover runbook ([entity], [cutover], [address])
+
+[entity]
+company_code = "CZ01"
+name = "Czech Republic (sample)"
+country = "CZ"
+country_code = "CZ"
+country_name = "Czech Republic"
+sites = ["Brno", "Pisek"]
+reference_company_code = "HU01"
+project = "UNIFY"
+change_reference = "CHR-DEMO-CZ01"
+
+# ── Process Director: what differs from the reference build ──
+[[rows.T105]]   # /COCKPIT/C07 automatic posting procedure for the new company code
+"Company Code" = "CZ01"
+"PD Doc Type" = "OC"
+"Posting FI" = "X"
+"Posting MM" = "X"
+
+[[rows.T123]]   # /COCKPIT/C24 field status for the new company code
+"Company Code" = "CZ01"
+"PD Document Type" = "OD"
+"Field Status" = "COCKPIT_FI"
+
+[[rows.T165]]   # /COCKPIT/WI7 activate workflows for CZ01
+"Company Code" = "CZ01"
+"FI/MM" = "FI"
+"PD Doc Type" = "OD"
+"Workflow ID" = "SE_FI_APP"
+
+# Background jobs (SM36): program and variant come from Basis; the agent schedules them once given
+[jobs.M105]
+program = "/COCKPIT/RWC_REMINDER_MAIL"   # sample value — confirm with Basis
+variant = "CZ01_DAILY"
+frequency = "daily"
+
+# ── Cutover runbook ──
+[cutover]
+go_live = 2027-02-01
+reference_company_code = "HU01"
+reference_country_code = "HU"
+reference_country_name = "Hungary"
+reference_sites = ["Prodax", "Zala"]
+reference_go_live = 2026-11-02
+users_csv = "cz01-users.csv"
+migration_po_csv = "cz01-migration-pos.csv"
+coupa_template = "coupa-company-code"
+coupa_answers = "cz01-coupa-answers.csv"
+not_applicable = ['(?i)exchange-rate', '\bOTV\b']   # sample: Hungary-specific items (literal strings for regex)
+
+[address]
+name = "CZ01 Czech Republic (sample) - Bill-to"
+street = "Sample Street 1"
+city = "Brno"
+postal_code = "60200"
+country = "CZ"
+
+# Owners for this entity (reference name -> new name); unlisted owners are carried over
+[owners]
+"Richard" = "Petra (CZ Finance, sample)"
+
+# Reference activities that don't apply to this entity (regex on the row text) -> status N/A
+# e.g. Hungary's exchange-rate P1 workaround and OTV, if not in CZ01 scope

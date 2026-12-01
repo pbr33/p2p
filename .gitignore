@@ -11,3 +11,13 @@ docs/generated/
 demo/.env
 demo/state/
 /rollout/
+
+# Vercel demo
+vercel-demo/.vercel/
+
+# Client build templates: contain licence keys and named users - keep out of git
+/Ariba Build Template*.xlsx
+/UNIFY_*.xlsx
+
+# Schneider-internal decks (template, roadmap, deck built on them) - keep out of the public repo
+docs/*.pptx

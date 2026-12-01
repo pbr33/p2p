@@ -1,0 +1,49 @@
+# Which cutover activities the agent performs itself, matched on the activity text (first match wins).
+# Anything without a rule stays with its named owner: the agent tracks it, chases it and reports it.
+# Keep patterns narrow: a row the agent marks Completed must be one it actually did.
+# Post go-live (hypercare) rows are never automated here; checklist rows mirror the plan row.
+# Handlers: coupa_users, coupa_notifications, coupa_config, coupa_address, coupa_check,
+#           kta_users, kta_migration_pos, smoke_coupa, go_no_go
+
+[[rule]]
+match = "(?i)disable invoice-specific notifications|alerts / notifications"
+handler = "coupa_notifications"
+args = { enabled = false }
+
+[[rule]]
+match = "(?i)re-enable invoice-specific notifications"
+handler = "coupa_notifications"
+args = { enabled = true }
+
+[[rule]]
+match = "(?i)user access.*licen|users and groups|user update / invoicing licen"
+handler = "coupa_users"
+
+[[rule]]
+match = "(?i)tax codes|tax rates|approval chains|lookup values|lookup table update|coa values"
+handler = "coupa_config"
+
+[[rule]]
+match = "(?i)company address"
+handler = "coupa_address"
+
+[[rule]]
+match = "(?i)gl account interface|gl load from erp"
+handler = "coupa_check"
+args = { resource = "account_types", contains = "{company_code}" }
+
+[[rule]]
+match = "(?i)create / validate (aps|kta) production users"
+handler = "kta_users"
+
+[[rule]]
+match = "(?i)upload migration po list|migration po list upload|migration po list uploaded"
+handler = "kta_migration_pos"
+
+[[rule]]
+match = "(?i)coupa.*s4.*smoke|integration smoke test"
+handler = "smoke_coupa"
+
+[[rule]]
+match = "(?i)go / no-go"
+handler = "go_no_go"

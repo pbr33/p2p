@@ -1,0 +1,6 @@
+{
+  "name": "p2p-golive-cockpit-demo",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

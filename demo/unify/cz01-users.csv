@@ -1,0 +1,7 @@
+Name,SESA,Email,Region / Plant,Invoicing License,Roles
+Test User AP One,SESA900001,ap.one@example.com,CZ01,Yes,AP Invoice Processing
+Test User AP Two,SESA900002,ap.two@example.com,CZ01,Yes,AP VQM
+Test Controller,SESA900003,controller.cz@example.com,CZ01,Yes,"SE - User,SE - Reporting and Analytics"
+Test Requestor One,SESA900004,req.one@example.com,CZ01,Yes,SE - User
+Test Requestor Two,SESA900005,req.two@example.com,CZ01,Yes,SE - User
+Test Buyer,SESA900006,buyer.cz@example.com,CZ01,Yes,"SE - User,SE - Buyer"

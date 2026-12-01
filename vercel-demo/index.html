@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P2P Ops Agent</title>
+<meta name="description" content="Go-Live Cockpit for company-code roll-outs across Coupa and SAP Ariba, with an AI Copilot.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233DCD58'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<style>
+:root {
+  --bg: #07130F; --surface: #0C1B15; --surface2: #10231B; --surface3: #163026;
+  --border: #1C3328; --borderStrong: #2A4A3B; --text: #F3F7F4; --muted: #9DB5A8; --dim: #62806F;
+  --accent: #3DCD58; --accentDim: #15361F; --onAccent: #04120A;
+  --cyan: #4FD1C5; --cyanDim: #12342F; --amber: #F5B841; --amberDim: #3A2E12;
+  --green: #7BE495; --greenDim: #173A24; --red: #FF7A66; --redDim: #3D1C17;
+  --shadow: 0 8px 24px rgba(0,0,0,.28); --shadowBig: 0 24px 70px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #F5F5F5; --surface: #FFFFFF; --surface2: #F7F8FA; --surface3: #EDEFF2;
+  --border: #E3E5E8; --borderStrong: #CBCED4; --text: #1B1E23; --muted: #5B616B; --dim: #8A909B;
+  --accent: #1F8A5F; --accentDim: #E5F6EE; --onAccent: #FFFFFF;
+  --cyan: #0B7285; --cyanDim: #E3F3F5; --amber: #B5730A; --amberDim: #FFF4E0;
+  --green: #1F8A5F; --greenDim: #E5F6EE; --red: #C4314B; --redDim: #FCEAEE;
+  --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 14px rgba(16,24,40,.06); --shadowBig: 0 24px 70px rgba(16,24,40,.25);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 13.5px/1.5 'Segoe UI', 'Segoe UI Web', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+.mono { font-family: 'Cascadia Mono', Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: not-allowed !important; }
+a { color: var(--cyan); }
+::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: var(--borderStrong); border-radius: 8px; } ::-webkit-scrollbar-track { background: transparent; }
+
+/* ── shell ── */
+.app { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; height: 100vh; height: 100dvh; }
+.side { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 14px 10px; gap: 4px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 16px; }
+.mark { width: 30px; height: 30px; border-radius: 8px; background: #3DCD58; display: grid; place-items: center; flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, #3DCD58 18%, transparent); }
+.mark i { width: 15px; height: 15px; border: 3px solid #fff; border-radius: 50%; }
+.brand b { font-size: 14.5px; letter-spacing: -.01em; display: block; line-height: 1.2; }
+.brand small { color: var(--dim); font-size: 11px; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--muted); border: 0; background: none; text-align: left; width: 100%; transition: background .12s, color .12s; position: relative; }
+.nav:hover { background: var(--surface2); color: var(--text); }
+.nav.on { background: var(--accentDim); color: var(--accent); font-weight: 600; }
+.nav svg { flex: none; }
+.nav .badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10.5px; font-weight: 700; border-radius: 99px; padding: 0 6px; line-height: 17px; }
+.side-foot { margin-top: auto; border-top: 1px solid var(--border); padding: 12px 6px 2px; font-size: 11.5px; color: var(--dim); display: grid; gap: 8px; }
+.health { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px var(--greenDim); }
+.dot.bad { background: var(--red); box-shadow: 0 0 0 3px var(--redDim); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--redDim); } }
+.linkbtn { background: none; border: 0; color: var(--dim); padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 2px; font-size: 11.5px; }
+.linkbtn:hover { color: var(--text); }
+
+.main { overflow-y: auto; min-width: 0; }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 14px 24px; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.top h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+.top .sub { color: var(--dim); font-size: 12px; }
+.grow { flex: 1; }
+.page { padding: 20px 24px 40px; max-width: 1280px; margin: 0 auto; display: grid; gap: 14px; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 12px; white-space: nowrap; transition: border-color .12s, background .12s; }
+.btn:hover { border-color: var(--borderStrong); background: var(--surface2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--onAccent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+.btn.ghost { background: none; }
+.btn.danger { color: var(--red); }
+.btn.sm { padding: 3px 9px; font-size: 12px; border-radius: 7px; }
+.icon-btn { width: 32px; height: 32px; padding: 0; justify-content: center; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); white-space: nowrap; }
+.pill.ok { color: var(--green); background: var(--greenDim); border-color: transparent; }
+.pill.bad { color: var(--red); background: var(--redDim); border-color: transparent; font-weight: 600; }
+.pill.warn { color: var(--amber); background: var(--amberDim); border-color: transparent; }
+.pill.info { color: var(--cyan); background: var(--cyanDim); border-color: transparent; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+.pad { padding: 16px 18px; }
+.card h2 { font-size: 14px; margin: 0; font-weight: 650; }
+.card .hint { color: var(--dim); font-size: 12px; }
+.head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); font-weight: 600; margin: 0 0 6px; }
+
+/* ── overview ── */
+.hero { position: relative; overflow: hidden; padding: 22px 24px; display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 55%), var(--surface); }
+.hero h2 { font-size: 21px; letter-spacing: -.02em; margin: 0 0 6px; }
+.hero p { margin: 0; color: var(--muted); max-width: 640px; }
+.hero .steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.step { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; padding: 5px 10px 5px 6px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.step b { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--surface3); color: var(--text); font-size: 11px; }
+.step.done { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, var(--border)); }
+.step.done b { background: var(--green); color: var(--onAccent); }
+.step.next { color: var(--text); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accentDim); }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi { padding: 14px 16px; position: relative; }
+.kpi .label { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.kpi .val { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin-top: 6px; }
+.kpi .val small { font-size: 13px; color: var(--dim); font-weight: 500; letter-spacing: 0; }
+.kpi .foot { color: var(--dim); font-size: 11.5px; margin-top: 4px; }
+.kpi.click { cursor: pointer; transition: border-color .12s, transform .12s; } .kpi.click:hover { border-color: var(--borderStrong); transform: translateY(-1px); }
+.charts { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.envrow { display: grid; grid-template-columns: 96px 1fr 92px; gap: 10px; align-items: center; padding: 7px 0; font-size: 12.5px; }
+.envrow + .envrow { border-top: 1px dashed var(--border); }
+.stackbar { display: flex; gap: 2px; height: 14px; }
+.stackbar span { height: 100%; border-radius: 4px; min-width: 3px; transition: width .5s; }
+.c-pass { background: var(--green); } .c-fail { background: var(--red); } .c-pend { background: var(--amber); } .c-skip { background: var(--surface3); }
+.readrow { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; padding: 8px 0; }
+.readrow + .readrow { border-top: 1px dashed var(--border); }
+.readrow .name { font-weight: 600; font-size: 12.5px; word-break: break-word; }
+.mini { display: grid; grid-template-columns: 58px 1fr 34px; gap: 8px; align-items: center; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.track { height: 6px; background: var(--surface3); border-radius: 99px; overflow: hidden; }
+.fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.attn { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.attn li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); font-size: 12.5px; }
+.sev { height: fit-content; text-align: center; font-size: 10.5px; font-weight: 700; text-transform: uppercase; padding: 1px 7px; border-radius: 6px; letter-spacing: .03em; }
+.sev.fail { background: var(--redDim); color: var(--red); } .sev.pend { background: var(--amberDim); color: var(--amber); } .sev.info { background: var(--cyanDim); color: var(--cyan); }
+.feed { list-style: none; padding: 0; margin: 0; }
+.feed li { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; padding: 7px 0; font-size: 12.5px; align-items: start; }
+.feed li + li { border-top: 1px dashed var(--border); }
+.feed .t { color: var(--dim); font-size: 11.5px; white-space: nowrap; }
+.feed .ic { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--dim); }
+.ic.ok { background: var(--green); } .ic.bad { background: var(--red); } .ic.ai { background: var(--accent); } .ic.info { background: var(--cyan); }
+
+/* ── roll-outs ── */
+.run { padding: 18px; }
+.run-head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.run-title { flex: 1; min-width: 220px; }
+.run-title h2 { font-size: 15.5px; word-break: break-word; margin-bottom: 6px !important; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+.chip.ent { background: var(--accentDim); color: var(--accent); border-color: transparent; font-weight: 600; }
+.ring { position: relative; width: 84px; height: 84px; flex: none; }
+.ring svg { transform: rotate(-90deg); }
+.ring .num { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-weight: 700; font-size: 19px; line-height: 1.05; }
+.ring .num small { display: block; font-size: 9.5px; font-weight: 600; color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }
+.ring.sm { width: 52px; height: 52px; } .ring.sm .num { font-size: 13px; } .ring.sm .num small { display: none; }
+.bars { display: grid; gap: 6px; min-width: 200px; }
+.pipeline { display: flex; align-items: stretch; margin: 16px 0 4px; overflow-x: auto; padding-bottom: 4px; }
+.stage { min-width: 180px; flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface2); }
+.stage .name { font-weight: 650; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.st { font-size: 10.5px; font-weight: 700; padding: 1px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .04em; }
+.stage .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.stage .note { font-size: 12px; margin-top: 6px; color: var(--muted); }
+.arrow { display: grid; place-items: center; padding: 0 6px; color: var(--dim); flex: none; }
+.s-passed { background: var(--greenDim); color: var(--green); } .s-failed, .s-blocked { background: var(--redDim); color: var(--red); }
+.s-pending { background: var(--amberDim); color: var(--amber); } .s-planned { background: var(--surface3); color: var(--dim); }
+.s-running { background: var(--cyanDim); color: var(--cyan); }
+.stage.b-passed { border-color: color-mix(in srgb, var(--green) 40%, var(--border)); }
+.stage.b-failed { border-color: color-mix(in srgb, var(--red) 55%, var(--border)); box-shadow: 0 0 0 3px var(--redDim); }
+.stage.b-pending { border-color: color-mix(in srgb, var(--amber) 40%, var(--border)); }
+.stage.b-running { border-color: var(--cyan); animation: wash 1.4s ease-in-out infinite; }
+@keyframes wash { 50% { box-shadow: 0 0 0 4px var(--cyanDim); } }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+.box h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0 0 8px; font-weight: 650; }
+.box ul { margin: 0; padding-left: 18px; } .box li { margin: 3px 0; }
+.blockers li { color: var(--red); } .blockers li span { color: var(--text); }
+.ok { color: var(--green); } .bad { color: var(--red); } .warn { color: var(--amber); }
+.uat-row { display: grid; grid-template-columns: 50px 1fr 74px; gap: 8px; align-items: center; font-size: 12px; margin: 6px 0; }
+.manual label { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; cursor: pointer; font-size: 12.5px; }
+.manual input { accent-color: var(--accent); margin-top: 3px; }
+.manual .done { color: var(--dim); font-size: 11.5px; }
+.retest { color: var(--amber); font-size: 12px; margin-top: 6px; }
+details { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+summary { cursor: pointer; color: var(--cyan); font-weight: 600; font-size: 12.5px; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--dim); font-weight: 600; background: var(--surface2); position: sticky; top: 0; z-index: 1; }
+.tablewrap { max-height: 380px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
+td.fail { color: var(--red); }
+
+/* ── intake / consistency ── */
+.drop { display: grid; place-items: center; gap: 6px; text-align: center; border: 1.5px dashed var(--borderStrong); border-radius: 10px; padding: 26px 16px; color: var(--muted); cursor: pointer; transition: .15s; background: var(--surface2); }
+.drop.over, .drop:hover { border-color: var(--accent); color: var(--text); background: var(--accentDim); }
+.drop b { color: var(--text); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); }
+.sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+.finding { display: grid; grid-template-columns: 70px 56px 1fr; gap: 10px; font-size: 12.5px; padding: 8px 0; border-bottom: 1px solid var(--border); align-items: start; }
+.finding:last-child { border-bottom: 0; }
+.heat td { white-space: nowrap; } .heat th.q { white-space: nowrap; }
+.heat td.f-error { background: var(--redDim); color: var(--red); font-weight: 600; }
+.heat td.f-warning { background: var(--amberDim); color: var(--amber); font-weight: 600; }
+.heat td.f-info { background: var(--cyanDim); }
+.agents { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.agent { padding: 16px; display: grid; gap: 8px; align-content: start; }
+.agent .ico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--accentDim); color: var(--accent); }
+.agent h3 { margin: 0; font-size: 14px; }
+.agent p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.platforms { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ── steering pack ── */
+.pack h1 { font-size: 22px; margin: 0; letter-spacing: -.02em; }
+.pack .meta { color: var(--dim); font-size: 12px; }
+.pack table td, .pack table th { font-size: 12.5px; }
+.ai-sum { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; }
+@media print {
+  .side, .top, .copilot, .noprint { display: none !important; }
+  .app { display: block; height: auto; } .main { overflow: visible; }
+  body { background: #fff; }
+}
+
+/* ── copilot ── */
+.copilot { width: 380px; border-left: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; min-height: 0; height: 100vh; height: 100dvh; }
+.copilot.hidden { display: none; }
+.cp-head { padding: 13px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.cp-head .av { width: 28px; height: 28px; border-radius: 8px; background: var(--accentDim); color: var(--accent); display: grid; place-items: center; }
+.cp-head b { display: block; font-size: 13.5px; line-height: 1.2; } .cp-head small { color: var(--dim); font-size: 11px; }
+.msgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 94%; padding: 9px 12px; border-radius: 12px; word-wrap: break-word; animation: rowIn .25s ease-out; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(4px); } }
+.msg.user { align-self: flex-end; background: var(--accent); color: var(--onAccent); border-bottom-right-radius: 4px; white-space: pre-wrap; font-weight: 500; }
+.msg.bot { align-self: flex-start; background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.msg.err { align-self: stretch; background: var(--amberDim); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); font-size: 12.5px; }
+.md p { margin: 0 0 8px; line-height: 1.55; } .md > :last-child { margin-bottom: 0; }
+.md ul, .md ol { margin: 0 0 8px; padding-left: 18px; } .md li { margin-bottom: 3px; }
+.md h4 { margin: 8px 0 4px; font-size: 13.5px; }
+.md code { background: var(--surface3); padding: 1px 5px; border-radius: 4px; font-size: 12px; font-family: 'Cascadia Mono', Consolas, monospace; }
+.md b { color: var(--text); }
+.md .tablewrap { max-height: none; background: var(--surface); }
+.approval { align-self: stretch; border: 1px solid var(--accent); background: var(--accentDim); border-radius: 10px; padding: 11px 12px; font-size: 12.5px; animation: rowIn .25s ease-out; }
+.approval b.t { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.approval .row { margin-top: 10px; }
+.approval .log { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; }
+.thinking { align-self: flex-start; color: var(--muted); font-size: 12.5px; display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 12px;
+  background: linear-gradient(90deg, var(--surface2) 25%, var(--surface3) 50%, var(--surface2) 75%); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
+.suggest button { font-size: 12px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); border-radius: 99px; padding: 4px 10px; text-align: left; }
+.suggest button:hover { border-color: var(--accent); color: var(--accent); }
+.composer { border-top: 1px solid var(--border); padding: 10px; display: flex; gap: 8px; align-items: flex-end; }
+.composer textarea { flex: 1; resize: none; height: 42px; max-height: 140px; border: 1px solid var(--border); border-radius: 9px; padding: 10px; background: var(--surface2); }
+.composer textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.mic.on { background: var(--red); border-color: var(--red); color: #fff; animation: pulse 1.3s infinite; }
+.cp-foot { display: flex; gap: 10px; align-items: center; padding: 0 12px 10px; font-size: 11.5px; color: var(--dim); }
+.cp-foot select { font-size: 11.5px; padding: 2px 4px; }
+.cp-foot label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
+.spin { display: inline-block; width: 13px; height: 13px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sp .8s linear infinite; flex: none; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 10px); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 9px; font-size: 13px; opacity: 0; transition: .2s; pointer-events: none; z-index: 50; box-shadow: var(--shadowBig); max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.scrim { display: none; }
+.empty { padding: 40px 24px; text-align: center; color: var(--muted); }
+
+@media (max-width: 1180px) {
+  .copilot { position: fixed; right: 0; top: 0; bottom: 0; z-index: 30; width: min(400px, 100vw); box-shadow: var(--shadowBig); }
+  .scrim.show { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 29; }
+  .app { grid-template-columns: 200px minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .charts, .two, .cols { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .app { grid-template-columns: 58px minmax(0, 1fr); }
+  .side { padding: 12px 8px; } .brand { padding: 4px 6px 14px; } .brand div, .navlabel, .side-foot .txt, .nav .badge { display: none; }
+  .nav { justify-content: center; padding: 9px 0; }
+  .side-foot { padding: 10px 0 0; justify-items: center; }
+  .top { padding: 12px 16px; } .page { padding: 14px 16px 32px; }
+  .top .sub, .hide-sm { display: none; }
+  .kpi .val { font-size: 23px; }
+  .envrow { grid-template-columns: 78px 1fr; } .envrow .mono { grid-column: 2; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Main">
+    <div class="brand"><span class="mark"><i></i></span><div><b>P2P Ops Agent</b><small>Go-Live Cockpit</small></div></div>
+    <button class="nav" data-view="overview"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="navlabel">Overview</span></button>
+    <button class="nav" data-view="rollouts"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/><circle cx="5" cy="12" r="2"/></svg><span class="navlabel">Roll-outs</span><span class="badge" id="nb-rollouts" hidden></span></button>
+    <button class="nav" data-view="intake"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg><span class="navlabel">Client intake</span></button>
+    <button class="nav" data-view="consistency"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span class="navlabel">Consistency</span><span class="badge" id="nb-cons" hidden></span></button>
+    <button class="nav" data-view="pack"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span class="navlabel">Steering pack</span></button>
+    <button class="nav" data-view="agents"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/></svg><span class="navlabel">Agents</span></button>
+    <div class="side-foot">
+      <div class="health" id="health"><span class="dot"></span><span class="txt">All systems nominal</span></div>
+      <div class="txt" id="exported"></div>
+      <button class="linkbtn txt" id="reset" title="Put the demo story back to its start">Reset demo</button>
+    </div>
+  </nav>
+
+  <div class="main" id="main">
+    <header class="top">
+      <div><h1 id="title">Overview</h1><div class="sub" id="subtitle"></div></div>
+      <div class="grow"></div>
+      <span class="pill hide-sm" id="watch">🛡 Drift watch</span>
+      <button class="btn" id="checkdrift" title="Re-test every environment that passed, to catch manual changes">Check drift</button>
+      <button class="btn icon-btn" id="theme" title="Switch light / dark" aria-label="Switch theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <button class="btn primary" id="cptoggle"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="hide-sm">Copilot</span></button>
+    </header>
+    <div class="page" id="page"></div>
+  </div>
+
+  <aside class="copilot" id="copilot" aria-label="P2P Copilot">
+    <div class="cp-head">
+      <span class="av"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z"/></svg></span>
+      <div class="grow"><b>P2P Copilot</b><small id="cpstatus">Claude · answers from the cockpit's live state</small></div>
+      <button class="btn sm ghost" id="newchat">New chat</button>
+      <button class="btn sm ghost icon-btn" id="cpclose" aria-label="Close Copilot" title="Close">✕</button>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <div class="suggest" id="suggest">
+      <button>How ready are we for go-live?</button>
+      <button>Why did UAT case IN10-UAT-03.2 fail?</button>
+      <button>What is blocking Ariba DEV and who has to act?</button>
+      <button>Set up IN30 like IN10 for Acme Pune, in DEV and QA</button>
+      <button>QA kyun fail hua? Hindi mein samjhao</button>
+    </div>
+    <form class="composer" id="composer">
+      <button class="btn icon-btn mic" id="mic" type="button" title="Speak your question" aria-label="Speak"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <textarea id="input" placeholder="Ask the Copilot… (Enter to send)" aria-label="Message"></textarea>
+      <button class="btn primary" id="send" type="submit">Send</button>
+    </form>
+    <div class="cp-foot">
+      <select id="lang" aria-label="Voice language"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select>
+      <label><input type="checkbox" id="speak"> Read answers aloud</label>
+    </div>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="docfile" accept=".xlsx,.xlsm,.xls,.csv,.txt,.md" hidden>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = n => Number(n).toLocaleString("en-IN");
+const clone = o => JSON.parse(JSON.stringify(o));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+const LABEL = {passed: "Passed", failed: "Failed", blocked: "Blocked", pending: "Pending", planned: "Planned", running: "Running"};
+const STAGE_SCORE = {passed: 1, pending: .5, planned: 0, blocked: 0, failed: 0, running: .5};
+const TEMPLATE_QUESTIONS = {
+  "coupa-company-code": {
+    company_code: {question: "S/4HANA company code (4 characters)", pattern: "^[A-Z0-9]{4}$"},
+    legal_entity: {question: "Legal entity name"},
+    country: {question: "Country (ISO code)", pattern: "^[A-Z]{2}$"},
+    currency: {question: "Company code currency (ISO code)", pattern: "^[A-Z]{3}$"},
+    tax_codes: {question: "Tax codes for this entity, CODE:rate:description;…", pattern: "^[A-Z0-9]+:\\d+(\\.\\d+)?:[^;]*(;[A-Z0-9]+:\\d+(\\.\\d+)?:[^;]*)*$"},
+    invoice_approval_limit: {question: "Invoice amount above which the finance controller must also approve", pattern: "^\\d+(\\.\\d+)?$"},
+    ap_approver: {question: "Coupa login of the AP / first-level approver"},
+    finance_approver: {question: "Coupa login of the finance controller"},
+    buyer_group: {question: "Content group for this entity's buyers", required: false},
+  },
+  "ariba-company-code": {
+    company_code: {question: "S/4HANA company code (4 characters)", pattern: "^[A-Z0-9]{4}$"},
+    legal_entity: {question: "Legal entity name"},
+    tax_codes: {question: "Tax codes used for this entity (comma separated)"},
+    purchasing_unit: {question: "Ariba purchasing unit", required: false},
+  },
+};
+
+// ───────────── state ─────────────
+let SNAP = null, S = null;
+const KEY_STATE = "p2p-demo-state-v1";
+function fresh() {
+  const runs = SNAP.runs.map(r => ({...clone(SNAP.details[r.name] || r), checklist: clone(SNAP.details[r.name]?.checklist || [])}));
+  return {
+    runs, roi: clone(SNAP.roi), consistency: clone(SNAP.consistency), watch: clone(SNAP.watch),
+    drift: "hidden",           // hidden → detected → fixed  (the demo story)
+    docs: null, chat: [], pending: {}, feed: seedFeed(runs), view: "overview",
+  };
+}
+function seedFeed(runs) {
+  const f = [];
+  for (const r of runs) for (const s of r.stages)
+    f.push({at: s.at, kind: s.status === "passed" ? "ok" : s.status === "failed" ? "bad" : "info",
+            text: `${s.instance}: ${LABEL[s.status] || s.status} — ${s.tests.pass} checks passed${s.creates ? `, ${s.creates} objects created` : ""}`});
+  if (SNAP.watch.last_check) f.push({at: SNAP.watch.last_check, kind: "ok", text: `Drift watch: no drift in ${SNAP.watch.checked.length} environment(s)`});
+  f.push({at: "2026-11-16T09:30:00", kind: "info", text: "UAT results recorded by Asha, Ravi, Meena, Wei (6 cases)"});
+  return f.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
+}
+function save() { store.set(KEY_STATE, JSON.stringify({...S, savedFrom: SNAP.exported})); }
+function log(kind, text) { S.feed.unshift({at: new Date().toISOString(), kind, text}); S.feed = S.feed.slice(0, 14); }
+
+function readiness(r) {
+  const st = r.stages, u = r.uat, man = r.manual;
+  const config = st.length ? st.reduce((a, s) => a + (STAGE_SCORE[s.status] ?? 0), 0) / st.length : 0;
+  const uat = u.total ? u.pass / u.total : 0;
+  const manual = man.length ? man.filter(m => m.done).length / man.length : 1;
+  const blockers = [];
+  for (const s of st) {
+    if (s.status !== "passed") blockers.push(`${s.instance} is ${s.status}${s.note ? `: ${s.note}` : ""}`);
+    blockers.push(...(s.problems || []).filter(p => p.status === "fail").slice(0, 5).map(p => `${s.instance} test ${p.id} [${p.entities}] ${p.description}: ${p.detail}`));
+  }
+  blockers.push(...u.failed.map(f => `UAT ${f.id} failed: ${f.scenario}${f.comments ? ` (${f.comments})` : ""}`));
+  const next = [];
+  for (const s of st) {
+    if (s.status === "pending") next.push(`load the import files into ${s.instance}, then Re-test it`);
+    else if (s.status !== "passed") next.push(`fix what blocks ${s.instance}, then re-run the roll-out`);
+  }
+  if (u.total && u.executed < u.total) next.push(`execute the remaining ${u.total - u.executed} UAT case(s)`);
+  const todo = man.filter(m => !m.done).length;
+  if (todo) next.push(`complete ${todo} manual step(s)`);
+  r.readiness = {score: Math.round(100 * (.5 * config + .35 * uat + .15 * manual)), config: Math.round(100 * config),
+    uat: Math.round(100 * uat), manual: Math.round(100 * manual), blockers, next: next.length ? next : ["ready for go-live sign-off"]};
+  return r.readiness;
+}
+const allBlockers = () => S.runs.flatMap(r => readiness(r).blockers.map(b => ({run: r.name, text: b})));
+
+// ───────────── shell ─────────────
+function toast(text) { const t = $("#toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2800); }
+const VIEWS = {
+  overview: ["Overview", "Company-code roll-outs · DEV → QA → UAT → go-live"],
+  rollouts: ["Roll-outs", "Readiness, pipeline, blockers, UAT and manual steps per roll-out"],
+  intake: ["Client intake", "From the client's spreadsheet to validated answers — no invented values"],
+  consistency: ["Consistency", "Every company code side by side: conflicts, outliers and slips"],
+  pack: ["Steering pack", "One page for the steering committee"],
+  agents: ["Agents", "What the framework automates across the P2P landscape"],
+};
+function go(view) {
+  S.view = view; save();
+  document.querySelectorAll(".nav").forEach(n => n.classList.toggle("on", n.dataset.view === view));
+  $("#title").textContent = VIEWS[view][0]; $("#subtitle").textContent = VIEWS[view][1];
+  render(); $("#main").scrollTop = 0;
+}
+function render() {
+  S.runs.forEach(readiness);
+  ({overview, rollouts, intake, consistency: consistencyView, pack, agents})[S.view]();
+  chrome();
+}
+function chrome() {
+  const fails = S.runs.reduce((a, r) => a + r.stages.filter(s => s.status === "failed").length, 0);
+  const nb = $("#nb-rollouts"); nb.hidden = !fails; nb.textContent = fails;
+  const cf = S.consistency.findings.filter(f => f.severity !== "info").length;
+  $("#nb-cons").hidden = !cf; $("#nb-cons").textContent = cf;
+  const w = $("#watch"), alerts = S.watch.new_alerts || [];
+  const when = S.watch.last_check ? new Date(S.watch.last_check).toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
+  w.className = "pill hide-sm " + (alerts.length ? "bad" : "ok");
+  w.textContent = alerts.length ? `⚠ Drift in ${alerts.map(a => a.environment).join(", ")}` : `🛡 No drift · ${when}`;
+  const h = $("#health");
+  h.innerHTML = alerts.length ? `<span class="dot bad"></span><span class="txt">Drift alert: ${esc(alerts[0].environment)}</span>`
+    : `<span class="dot"></span><span class="txt">All systems nominal</span>`;
+}
+
+// ───────────── small renderers ─────────────
+function ring(score, sm) {
+  const size = sm ? 52 : 84, r = sm ? 21 : 36, sw = sm ? 6 : 8, c = 2 * Math.PI * r;
+  const color = score >= 80 ? "var(--green)" : score >= 50 ? "var(--amber)" : "var(--red)";
+  return `<div class="ring ${sm ? "sm" : ""}" title="Go-live readiness ${score}%"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--surface3)" stroke-width="${sw}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - score / 100)}" style="transition:stroke-dashoffset .7s"/></svg>
+    <div class="num"><div>${score}%<small>ready</small></div></div></div>`;
+}
+const mini = (label, v) => `<div class="mini"><span>${label}</span><div class="track"><div class="fill" style="width:${v}%"></div></div><span class="mono">${v}%</span></div>`;
+function money(r) {
+  if (r.currency === "₹" && r.money >= 1e7) return `₹${(r.money / 1e7).toFixed(2)} Cr`;
+  if (r.currency === "₹" && r.money >= 1e5) return `₹${(r.money / 1e5).toFixed(2)} L`;
+  return `${r.currency}${fmt(r.money)}`;
+}
+const ago = iso => {
+  const d = new Date(iso), m = (Date.now() - d) / 6e4;
+  if (m < 1) return "just now"; if (m < 60) return `${Math.round(m)} min ago`;
+  return d.toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+};
+
+function storySteps() {
+  const s = [
+    {n: 1, t: "Check drift", done: S.drift !== "hidden", act: "drift"},
+    {n: 2, t: "Diagnose & fix with the Copilot", done: S.drift === "fixed", act: "diagnose"},
+    {n: 3, t: "Read the client's Wave 2 workbook", done: !!S.docs, act: "intake"},
+    {n: 4, t: "Steering pack", done: S.view === "pack" && !!S.docs, act: "pack"},
+  ];
+  const nxt = s.find(x => !x.done);
+  return s.map(x => `<span class="step ${x.done ? "done" : x === nxt ? "next" : ""}" data-story="${x.act}"><b>${x.done ? "✓" : x.n}</b>${x.t}</span>`).join("");
+}
+
+// ───────────── overview ─────────────
+function overview() {
+  const r = S.roi, runs = S.runs;
+  const envs = runs.flatMap(x => x.stages.map(s => ({...s, run: x})));
+  const passed = envs.filter(s => s.status === "passed").length;
+  const avg = Math.round(runs.reduce((a, x) => a + x.readiness.score, 0) / (runs.length || 1));
+  const uat = runs.reduce((a, x) => ({t: a.t + x.uat.total, e: a.e + x.uat.executed, p: a.p + x.uat.pass, f: a.f + x.uat.fail}), {t: 0, e: 0, p: 0, f: 0});
+  const blockers = allBlockers();
+  const maxT = Math.max(...envs.map(s => s.tests.pass + s.tests.fail + s.tests.pending), 1);
+  const envRows = envs.map(s => {
+    const t = s.tests, w = v => (100 * v / maxT).toFixed(1);
+    return `<div class="envrow" title="${esc(s.run.name)}"><span><b>${esc(s.instance)}</b><br><span class="st s-${s.status}">${LABEL[s.status] || s.status}</span></span>
+      <div class="stackbar" role="img" aria-label="${t.pass} passed, ${t.fail} failed, ${t.pending} pending">
+        ${t.pass ? `<span class="c-pass" style="width:${w(t.pass)}%" title="${t.pass} passed"></span>` : ""}${t.fail ? `<span class="c-fail" style="width:${w(t.fail)}%" title="${t.fail} failed"></span>` : ""}${t.pending ? `<span class="c-pend" style="width:${w(t.pending)}%" title="${t.pending} pending"></span>` : ""}</div>
+      <span class="mono" style="font-size:12px;color:var(--muted)">${t.pass}✓ ${t.fail ? `<span class="bad">${t.fail}✗</span> ` : ""}${t.pending ? `<span class="warn">${t.pending}…</span>` : ""}</span></div>`;
+  }).join("");
+  const readRows = runs.map(x => `<div class="readrow">${ring(x.readiness.score, true)}<div><div class="name">${esc(x.template)} <span class="chip">${esc(x.entities.join(" · "))}</span></div>
+      ${mini("Config", x.readiness.config)}${mini("UAT", x.readiness.uat)}${mini("Manual", x.readiness.manual)}</div></div>`).join("");
+  const attn = blockers.slice(0, 6).map(b => {
+    const kind = / is pending/.test(b.text) ? "pend" : "fail";
+    const ask = kind === "fail" ? `Diagnose the failures in roll-out ${b.run}, explain the root cause, and fix what can be fixed.` : `What exactly blocks this and who has to act: ${b.text}`;
+    return `<li><span class="sev ${kind}">${kind === "pend" ? "Pending" : "Blocker"}</span><span>${esc(b.text)}</span><button class="btn sm" data-ask="${esc(ask)}">${kind === "fail" ? "🩹 Fix" : "Ask"}</button></li>`;
+  }).join("") || `<li><span class="sev info">OK</span><span>Nothing is blocking go-live.</span><span></span></li>`;
+  const feed = S.feed.map(f => `<li><span class="ic ${f.kind}"></span><span>${esc(f.text)}</span><span class="t">${ago(f.at)}</span></li>`).join("");
+  $("#page").innerHTML = `
+    <section class="card hero">
+      <div><p class="eyebrow">Acme Group · S/4HANA Wave 1 → Wave 2</p>
+        <h2>${avg >= 80 ? "On track for go-live" : blockers.some(b => !/ is pending/.test(b.text)) ? "Go-live at risk — a blocker needs a fix" : "Roll-out in progress"}</h2>
+        <p>Five agents set up company codes from a template, promote DEV → QA only when tests pass, catch manual drift, read client documents and keep everyone on one page. Follow the story:</p>
+        <div class="steps">${storySteps()}</div></div>
+      <div class="noprint hide-sm">${ring(avg)}</div>
+    </section>
+    <section class="kpis">
+      <div class="card kpi click" data-goto="pack"><div class="label">⏱ Consultant-hours saved</div><div class="val mono" id="hours">${r.hours.toFixed(1)}</div><div class="foot">${r.days} person-days of manual effort</div></div>
+      <div class="card kpi click" data-goto="pack"><div class="label">₹ Value delivered</div><div class="val mono">${money(r)}</div><div class="foot">at ${r.currency}${fmt(r.rates.hourly_rate)}/hour</div></div>
+      <div class="card kpi click" data-goto="rollouts"><div class="label">🏢 Company codes</div><div class="val mono">${r.company_codes} <small>${fmt(r.objects)} objects</small></div><div class="foot">${passed}/${envs.length} environments passed</div></div>
+      <div class="card kpi click" data-goto="rollouts"><div class="label">🧪 UAT executed</div><div class="val mono">${uat.e}<small>/${uat.t}</small></div><div class="foot">${uat.p} pass · <span class="${uat.f ? "bad" : ""}">${uat.f} fail</span> · ${fmt(r.tests)} checks run</div></div>
+    </section>
+    <section class="charts">
+      <div class="card pad"><div class="head"><h2>Tests by environment</h2><div class="grow"></div>
+        <div class="legend"><span><i class="c-pass"></i>Passed</span><span><i class="c-fail"></i>Failed</span><span><i class="c-pend"></i>Pending</span></div></div>${envRows}</div>
+      <div class="card pad"><div class="head"><h2>Go-live readiness</h2><div class="grow"></div><span class="hint">config 50 · UAT 35 · manual 15</span></div>${readRows}</div>
+    </section>
+    <section class="two">
+      <div class="card pad"><div class="head"><h2>Needs attention</h2><div class="grow"></div><span class="hint">${blockers.length} open</span></div><ul class="attn">${attn}</ul></div>
+      <div class="card pad"><div class="head"><h2>Activity</h2><div class="grow"></div><span class="hint">agents & people</span></div><ul class="feed">${feed}</ul></div>
+    </section>`;
+}
+
+// ───────────── roll-outs ─────────────
+const openDetails = new Set();
+function stageCard(run, s) {
+  const t = s.tests;
+  const changes = s.applied ? `${s.creates} created · ${s.updates} updated` : `${s.creates} to create · ${s.updates} to update`;
+  return `<div class="stage b-${s.status}"><div class="name">${esc(s.instance)} <span class="st s-${s.status}">${LABEL[s.status] || s.status}</span></div>
+    <div class="meta mono">${t.pass} pass · ${t.fail} fail · ${t.pending} pending</div><div class="meta">${changes}</div>
+    ${s.note ? `<div class="note">${esc(s.note)}</div>` : ""}
+    <div style="margin-top:8px"><button class="btn sm" data-verify="${esc(run)}|${esc(s.instance)}" title="Read the environment again and re-run the tests, without changing it">Re-test</button></div></div>`;
+}
+function runCard(r) {
+  const rd = r.readiness, u = r.uat;
+  const pipeline = r.stages.map(s => stageCard(r.name, s)).join('<div class="arrow">→</div>');
+  const blockers = rd.blockers.length ? `<ul class="blockers">${rd.blockers.slice(0, 8).map(b => `<li><span>${esc(b)}</span></li>`).join("")}</ul>` : `<div class="ok">Nothing is blocking go-live.</div>`;
+  const uatRows = Object.entries(u.by_entity).map(([e, v]) => {
+    const p = v.total ? 100 * v.pass / v.total : 0, f = v.total ? 100 * v.fail / v.total : 0;
+    return `<div class="uat-row"><b>${esc(e)}</b><div class="stackbar" style="height:8px;background:var(--surface3);border-radius:99px;overflow:hidden">${p ? `<span class="c-pass" style="width:${p}%"></span>` : ""}${f ? `<span class="c-fail" style="width:${f}%"></span>` : ""}</div><span class="mono">${v.pass + v.fail}/${v.total} run</span></div>`;
+  }).join("");
+  const manual = r.manual.map(m => `<label><input type="checkbox" data-manual="${esc(r.name)}|${esc(m.id)}" ${m.done ? "checked" : ""}>
+    <span><b>${esc(m.id)}</b> ${esc(m.entity)} — ${esc(m.step)}${m.done ? `<div class="done">${esc(m.done)}</div>` : ""}</span></label>`).join("") || `<div class="hint">No manual steps.</div>`;
+  const fixable = rd.blockers.some(b => !/ is pending/.test(b));
+  const envs = r.stages.map(s => s.instance);
+  const problems = r.stages.flatMap(s => (s.problems || []).map(p => `<tr><td>${esc(s.instance)}</td><td class="mono">${esc(p.id)}</td><td>${esc(p.entities)}</td><td>${esc(p.description)}</td><td class="${p.status === "fail" ? "fail" : ""}">${esc(p.status.toUpperCase())} — ${esc(p.detail)}</td></tr>`)).join("");
+  const rows = r.checklist.map(c => `<tr><td>${esc(c["#"])}</td><td>${esc(c.Entity)}</td><td>${esc(c.Configuration)}</td><td>${esc(c.Key)}</td>${envs.map(e => `<td>${esc(c[e] ?? "")}</td>`).join("")}</tr>`).join("");
+  return `<section class="card run">
+    <div class="run-head">${ring(rd.score)}
+      <div class="run-title"><h2>${esc(r.name)}</h2>
+        <div class="chips"><span class="chip">${esc(r.template)}</span><span class="chip">${esc(r.platform)}</span>${r.entities.map(e => `<span class="chip ent">${esc(e)}</span>`).join("")}</div>
+        ${fixable ? `<button class="btn sm primary" style="margin-top:10px" data-ask="Diagnose the failures in roll-out ${esc(r.name)}, explain the root cause, and fix what can be fixed.">🩹 Diagnose &amp; fix</button>` : ""}</div>
+      <div class="bars">${mini("Config", rd.config)}${mini("UAT", rd.uat)}${mini("Manual", rd.manual)}</div></div>
+    <div class="pipeline">${pipeline}</div>
+    <div class="cols">
+      <div class="box"><h3>Blocking go-live</h3>${blockers}</div>
+      <div class="box"><h3>Next steps</h3><ul>${rd.next.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div>
+      <div class="box"><h3>UAT · ${u.executed}/${u.total} executed · ${u.pass} pass · ${u.fail} fail</h3>${uatRows}
+        ${u.retest && u.retest.length ? `<div class="retest">🔁 Fixed and sent back for re-test: ${u.retest.map(esc).join(", ")}</div>` : ""}
+        <div class="hint" style="margin-top:6px">Testers fill in “Result (Pass/Fail)” in uat-scripts.csv in Excel — results appear here.</div></div>
+      <div class="box manual"><h3>Manual steps</h3>${manual}</div></div>
+    <details data-details="${esc(r.name)}" ${openDetails.has(r.name) ? "open" : ""}><summary>Configuration checklist and test details</summary>
+      ${problems ? `<h3 class="eyebrow" style="margin-top:12px">Failed / pending tests</h3><div class="tablewrap"><table><tr><th>Env</th><th>Test</th><th>Entity</th><th>Check</th><th>Result</th></tr>${problems}</table></div>` : ""}
+      <h3 class="eyebrow" style="margin-top:12px">Checklist (${r.checklist.length} items)</h3><div class="tablewrap"><table><tr><th>#</th><th>Entity</th><th>Configuration</th><th>Key</th>${envs.map(e => `<th>${esc(e)}</th>`).join("")}</tr>${rows}</table></div></details>
+  </section>`;
+}
+function rollouts() { $("#page").innerHTML = S.runs.map(runCard).join(""); }
+
+// ───────────── consistency ─────────────
+function consistencyView() {
+  const c = S.consistency, m = c.matrix;
+  const items = c.findings.map(f => `<div class="finding"><span class="sev ${f.severity === "error" ? "fail" : f.severity === "warning" ? "pend" : "info"}">${esc(f.severity)}</span><b>${esc(f.entity)}</b><span>${esc(f.message)}</span></div>`).join("");
+  const head = m.entities.map(e => `<th title="${esc(e.template)} · ${esc(e.origin)}">${esc(e.code)}${e.origin.startsWith("draft") ? " ✎" : ""}<div class="hint" style="font-weight:400">${esc(e.template.split("-")[0])}</div></th>`).join("");
+  const body = m.questions.map((q, i) => `<tr><th class="q">${esc(q)}</th>${m.cells[i].map((v, j) => `<td class="${m.flags[i][j] ? "f-" + m.flags[i][j] : ""}">${esc(v) || '<span style="color:var(--dim)">—</span>'}</td>`).join("")}</tr>`).join("");
+  $("#page").innerHTML = `
+    <section class="card pad"><div class="head"><h2>🔎 ${m.entities.length} company codes compared</h2><div class="grow"></div>
+      ${items ? `<button class="btn sm primary" data-ask="Explain each consistency finding: is it likely a mistake, what should the value probably be, and who should confirm it?">Explain these findings</button>` : ""}</div>
+      ${items || `<div class="ok">No conflicts or outliers across the rolled-out company codes.</div><p class="hint">Read the client's Wave 2 workbook on <a href="#" data-goto="intake">Client intake</a> — its drafts are checked against Wave 1 here.</p>`}
+      <p class="hint" style="margin-top:10px">Checks with no AI: the same tax code with different rates, numbers far from peers in the same currency (a lakh/crore slip?), tax codes a country's other company codes have, approvers from another country.</p></section>
+    <section class="card pad"><div class="head"><h2>Heatmap</h2><div class="grow"></div><span class="hint">✎ = draft read from a client document</span></div>
+      <div class="tablewrap heat" style="max-height:none"><table><tr><th></th>${head}</tr>${body}</table></div></section>`;
+}
+function recomputeConsistency() {
+  // the same checks as `p2p consistency`, simplified for the demo: tax-rate conflicts and number outliers
+  const base = clone(SNAP.consistency), m = base.matrix, findings = [];
+  for (const e of (S.docs?.entities || [])) {
+    m.entities.push({code: e.company_code || "?", template: S.docs.template, origin: `draft from ${S.docs.filename}`});
+    m.questions.forEach((q, i) => {
+      let v = e[q] ?? "";
+      if (q === "tax_codes" && v) v = v.split(";").map(x => x.split(":").slice(0, 2).join(" ")).join(", ");
+      if (q === "invoice_approval_limit" && v && !isNaN(v)) v = fmt(v);
+      m.cells[i].push(v); m.flags[i].push("");
+    });
+  }
+  const qi = q => m.questions.indexOf(q), col = m.entities.length;
+  const rates = {};
+  for (let j = 0; j < col; j++) for (const part of String(m.cells[qi("tax_codes")][j] || "").split(",")) {
+    const [code, rate] = part.trim().split(/\s+/); if (code && rate) (rates[code] ||= []).push({j, rate: Number(rate)});
+  }
+  for (const [code, list] of Object.entries(rates)) {
+    const vals = [...new Set(list.map(x => x.rate))];
+    if (vals.length > 1) { list.forEach(x => m.flags[qi("tax_codes")][x.j] = "error");
+      findings.push({severity: "error", entity: list.map(x => m.entities[x.j].code).join(", "), message: `Tax code ${code} has different rates: ${vals.join("% vs ")}%`}); }
+  }
+  const lim = qi("invoice_approval_limit"), cur = qi("currency");
+  const byCur = {};
+  for (let j = 0; j < col; j++) { const v = Number(String(m.cells[lim][j]).replace(/,/g, "")); if (v) (byCur[m.cells[cur][j]] ||= []).push({j, v}); }
+  for (const [c, list] of Object.entries(byCur)) {
+    if (list.length < 3) continue;
+    const med = list.map(x => x.v).sort((a, b) => a - b)[Math.floor(list.length / 2)];
+    for (const x of list) if (x.v / med >= 5 || med / x.v >= 5) {
+      m.flags[lim][x.j] = "warning";
+      findings.push({severity: "warning", entity: m.entities[x.j].code, message: `Invoice approval limit ${fmt(x.v)} ${c} is ${(x.v / med).toFixed(1)}× the median of ${list.length} ${c} company codes (${fmt(med)}) — a lakh/crore slip?`});
+    }
+  }
+  const fin = qi("finance_approver"), country = qi("country"), ctry = {};
+  for (let j = 0; j < col; j++) { const a = m.cells[fin][j], k = m.cells[country][j]; if (a && k) (ctry[a] ||= new Set()).add(k); }
+  for (let j = 0; j < col; j++) {
+    if (!m.entities[j].origin.startsWith("draft")) continue;
+    for (const q of ["ap_approver", "finance_approver"]) if (!m.cells[qi(q)][j]) { m.flags[qi(q)][j] = "info"; }
+  }
+  base.findings = findings; base.company_codes = col;
+  base.flagged_cells = m.flags.flat().filter(Boolean).length;
+  S.consistency = base;
+}
+
+// ───────────── client intake ─────────────
+function intake() {
+  const ts = SNAP.templates.slice().sort((a, b) => (a.platform === "coupa" ? -1 : 1));
+  const d = S.docs;
+  $("#page").innerHTML = `
+    <section class="card pad">
+      <div class="head"><div><h2>📄 Start a wave from a client document</h2><div class="hint">Drop the client's Excel or CSV (company codes, tax matrix, approvers). Claude maps it onto the template's questions; every answer is validated, values it cannot support stay empty, and the open points go to the right owner.</div></div></div>
+      <div class="row" style="margin-bottom:12px"><label class="hint" for="doctemplate">Template</label>
+        <select id="doctemplate">${ts.map(t => `<option value="${esc(t.name)}">${esc(t.name)} — ${esc(t.description)}</option>`).join("")}</select></div>
+      <label class="drop" id="drop" for="docfile"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <span id="droptext"><b>Drop a file here</b> or click to choose · .xlsx .csv .txt</span></label>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="sample">✨ Try the sample: Acme Wave 2 workbook</button><a class="btn ghost" href="data/acme-wave2-company-codes.xlsx" download>Download the sample</a></div>
+      <div id="docres">${d ? docResult(d) : ""}</div>
+    </section>`;
+  if (d) $("#doctemplate").value = d.template;
+}
+function validate(template, e) {
+  const qs = TEMPLATE_QUESTIONS[template] || {}, problems = [];
+  for (const [k, q] of Object.entries(qs)) {
+    const v = String(e[k] ?? "").trim();
+    if (!v) { if (q.required !== false) problems.push(`${k} missing`); continue; }
+    if (q.pattern && !new RegExp(q.pattern).test(v)) problems.push(`${k} '${v}' is not valid`);
+  }
+  return {ok: !problems.length, problems};
+}
+function docResult(d) {
+  const keys = Object.keys(TEMPLATE_QUESTIONS[d.template] || {});
+  const ok = d.status.filter(s => s.ok).length;
+  const rows = d.entities.map((e, i) => `<tr><td>${d.status[i].ok ? "✅" : "❌"}</td>${keys.map(k => `<td>${esc(e[k]) || '<span class="bad">—</span>'}</td>`).join("")}<td class="fail">${esc(d.status[i].problems.join("; "))}</td></tr>`).join("");
+  const gaps = d.gaps.map(g => `<tr><td><b>${esc(g.entity)}</b></td><td>${esc(g.question)}</td><td>${esc(g.issue)}</td><td>${esc(g.source || "")}</td><td>${esc(g.owner || "")}</td></tr>`).join("");
+  const ready = d.entities.filter((e, i) => d.status[i].ok).map(e => e.company_code).join(", ");
+  return `<div class="sum"><span class="pill info">${d.entities.length} company codes found in ${esc(d.filename)}</span><span class="pill ok">${ok} ready</span>
+      ${d.entities.length - ok ? `<span class="pill bad">${d.entities.length - ok} need answers</span>` : ""}<span class="pill warn">${d.gaps.length} open points</span></div>
+    <div class="tablewrap"><table><tr><th></th>${keys.map(k => `<th>${esc(k)}</th>`).join("")}<th>Problems</th></tr>${rows}</table></div>
+    ${gaps ? `<h3 class="eyebrow" style="margin-top:16px">Questions for the client</h3><div class="tablewrap"><table><tr><th>Entity</th><th>About</th><th>Issue</th><th>Where</th><th>Ask</th></tr>${gaps}</table></div>` : ""}
+    ${d.assumptions.length ? `<h3 class="eyebrow" style="margin-top:16px">Assumptions to confirm</h3><ul>${d.assumptions.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+    <div class="row" style="margin-top:14px">
+      ${ready ? `<button class="btn primary" data-ask="Plan the roll-out of the company codes from ${esc(d.filename)} that are ready (${esc(ready)}) with template ${esc(d.template)} to coupa-dev and coupa-qa. Tell me what blocks the others, then propose the change.">Plan the roll-out with the Copilot →</button>` : ""}
+      <button class="btn" data-ask="Write a short, polite email to the client asking the open questions from ${esc(d.filename)}, grouped by who should answer.">Draft the email to the client</button>
+      <button class="btn ghost" data-goto="consistency">Check against Wave 1 →</button></div>`;
+}
+function sheetText(wb) {
+  return wb.SheetNames.map(n => `### Sheet "${n}"\n` + XLSX.utils.sheet_to_csv(wb.Sheets[n], {blankrows: false}).split("\n").map((l, i) => `${i + 1}: ${l}`).join("\n")).join("\n\n");
+}
+async function readDocument(file) {
+  const template = $("#doctemplate").value;
+  $("#droptext").innerHTML = `<span class="spin"></span> Reading <b>${esc(file.name)}</b> with Claude… (about 20–40 seconds)`;
+  $("#docres").innerHTML = "";
+  try {
+    let text;
+    if (/\.(xlsx|xlsm|xls)$/i.test(file.name)) {
+      if (!window.XLSX) throw new Error("The spreadsheet reader is still loading — try again in a moment.");
+      text = sheetText(XLSX.read(await file.arrayBuffer(), {type: "array"}));
+    } else text = await file.text();
+    const r = await claude({mode: "extract", filename: file.name, document: text.slice(0, 60000), questions: TEMPLATE_QUESTIONS[template]});
+    const entities = r.entities || [];
+    S.docs = {template, filename: file.name, entities, status: entities.map(e => validate(template, e)), gaps: r.gaps || [], assumptions: r.assumptions || []};
+    const answers = entities.reduce((a, e) => a + Object.values(e).filter(v => String(v).trim()).length, 0);
+    S.roi.answers_read = (SNAP.roi.answers_read || 0) + answers; bumpRoi(0);
+    recomputeConsistency();
+    log("ai", `Copilot read ${file.name}: ${entities.length} company codes, ${answers} answers, ${S.docs.gaps.length} open points`);
+    save(); if (S.view === "intake") intake(); chrome();
+    toast(`${entities.length} company codes read · ${S.docs.gaps.length} open points`);
+  } catch (e) {
+    $("#docres").innerHTML = `<div class="msg err" style="margin-top:12px">${esc(e.message)}</div>`;
+    $("#droptext").innerHTML = `<b>Drop a file here</b> or click to choose · .xlsx .csv .txt`;
+  }
+}
+function bumpRoi() {
+  const r = S.roi, k = r.rates;
+  const min = r.objects * k.minutes_per_object + r.tests * k.minutes_per_test + r.uat_cases * k.minutes_per_uat_case + r.answers_read * k.minutes_per_answer + r.fixes * k.minutes_per_fix;
+  r.hours = Math.round(min / 6) / 10; r.days = Math.round(r.hours / 8 * 10) / 10; r.money = Math.round(r.hours * k.hourly_rate);
+}
+
+// ───────────── steering pack ─────────────
+function pack() {
+  const r = S.roi, runs = S.runs;
+  const rows = runs.map(x => `<tr><td><b>${esc(x.template)}</b><div class="hint">${esc(x.entities.join(", "))}</div></td><td>${ring(x.readiness.score, true)}</td>
+    <td>${x.stages.map(s => `<span class="st s-${s.status}">${esc(s.instance)} · ${LABEL[s.status] || s.status}</span>`).join(" ")}</td>
+    <td class="mono">${x.uat.executed}/${x.uat.total} · ${x.uat.pass}✓ ${x.uat.fail}✗</td><td>${x.manual.filter(m => m.done).length}/${x.manual.length}</td></tr>`).join("");
+  const blockers = allBlockers(), nexts = runs.flatMap(x => x.readiness.next.map(n => `${x.template}: ${n}`));
+  $("#page").innerHTML = `
+    <section class="card pad pack">
+      <div class="head"><div><p class="eyebrow">Steering committee · ${new Date().toLocaleDateString([], {day: "numeric", month: "long", year: "numeric"})}</p><h1>Acme Group — P2P company-code roll-out</h1></div><div class="grow"></div>
+        <button class="btn noprint" id="aisum">✨ Executive summary</button><button class="btn primary noprint" onclick="print()">Print / PDF</button></div>
+      <div id="aisumbox">${S.packSummary ? `<div class="ai-sum md">${md(S.packSummary)}</div>` : ""}</div>
+      <div class="kpis" style="margin-top:14px">
+        <div class="card kpi"><div class="label">Consultant-hours saved</div><div class="val mono">${r.hours.toFixed(1)}</div></div>
+        <div class="card kpi"><div class="label">Value</div><div class="val mono">${money(r)}</div></div>
+        <div class="card kpi"><div class="label">Company codes</div><div class="val mono">${r.company_codes}</div></div>
+        <div class="card kpi"><div class="label">Defects fixed by agents</div><div class="val mono">${r.fixes}</div></div></div>
+      <h3 class="eyebrow" style="margin-top:20px">Roll-outs</h3>
+      <div class="tablewrap" style="max-height:none"><table><tr><th>Roll-out</th><th>Ready</th><th>Environments</th><th>UAT</th><th>Manual</th></tr>${rows}</table></div>
+      <div class="cols" style="margin-top:18px">
+        <div class="box"><h3>Risks & blockers</h3>${blockers.length ? `<ul class="blockers">${blockers.map(b => `<li><span>${esc(b.text)}</span></li>`).join("")}</ul>` : '<div class="ok">None.</div>'}</div>
+        <div class="box"><h3>Next steps</h3><ul>${nexts.map(n => `<li>${esc(n)}</li>`).join("")}</ul></div></div>
+      ${S.docs ? `<h3 class="eyebrow" style="margin-top:18px">Wave 2 intake</h3><p>${S.docs.entities.length} company codes read from <b>${esc(S.docs.filename)}</b>: ${S.docs.status.filter(s => s.ok).length} ready, ${S.docs.gaps.length} open points with the client.</p>` : ""}
+    </section>`;
+  $("#aisum").onclick = async e => {
+    const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="spin"></span> Writing…';
+    try {
+      const res = await claude({messages: [{role: "user", content: "Write the executive summary for the steering committee pack: 4–6 bullets — overall status and go-live readiness, what the agents delivered (hours/value), key risks with owners, decisions needed. No preamble."}], state: compactState()});
+      S.packSummary = res.reply; save(); pack();
+    } catch (err) { toast(err.message); b.disabled = false; b.textContent = "✨ Executive summary"; }
+  };
+}
+
+// ───────────── agents ─────────────
+function agents() {
+  const A = [
+    ["⇄", "ConfigReplication", "Extracts platform configuration, diffs staging against production, flags schema conflicts and missing dependencies, and replicates in dependency order with an approval gate and audit trail."],
+    ["📘", "DocuGen", "Generates Functional Requirements (FRD) and Technical Design (TDD) documents from live configuration, and detects when they are out of date."],
+    ["🚑", "Triage & Run-Support", "Reads ServiceNow incidents, investigates with similar incidents, platform logs and configuration, posts a root-cause analysis and routes to the right group."],
+    ["🧩", "Template Rollout", "Sets up a standard configuration for many company codes from one template, promotes DEV → QA only when tests pass, and writes checklists, test results and UAT scripts."],
+    ["✨", "Copilot + Go-Live Cockpit", "One assistant for the whole team (English or Hindi): explains blockers, compares environments, plans roll-outs and fixes drift — after a human clicks Approve."],
+    ["🛡", "Drift watch & self-healing", "Re-tests environments that passed and links a failed UAT case to the configuration change behind it; re-applies only what differs."],
+  ];
+  $("#page").innerHTML = `
+    <section class="card hero"><div><p class="eyebrow">P2P Agent Framework</p><h2>Agentic orchestration for a multi-platform Procure-to-Pay landscape</h2>
+      <p>Built on Claude. Every system change waits for a human approval; production needs a change reference; everything is audited.</p>
+      <div class="platforms" style="margin-top:12px">${["Coupa", "SAP Ariba", "Process Director AP", "ReadSoft Online", "Tungsten Network", "ServiceNow", "S/4HANA"].map(p => `<span class="chip">${p}</span>`).join("")}</div></div></section>
+    <section class="agents">${A.map(([i, n, d]) => `<div class="card agent"><span class="ico">${i}</span><h3>${n}</h3><p>${d}</p></div>`).join("")}</section>`;
+}
+
+// ───────────── demo actions ─────────────
+const DRIFT_PROBLEMS = [
+  {id: "CFG-004", entities: "IN10, IN20", description: "Tax codes: GST5", status: "fail", detail: "percentage is 18.0 in coupa-qa, template says 5"},
+  {id: "RULE-004 IN10/TAX-RATE", entities: "IN10", description: "Tax code GST5 rate is 5%", status: "fail", detail: "percentage = 18"},
+  {id: "RULE-011 IN20/TAX-RATE", entities: "IN20", description: "Tax code GST5 rate is 5%", status: "fail", detail: "percentage = 18"},
+];
+const coupaRun = () => S.runs.find(r => r.platform === "coupa" && r.stages.some(s => s.instance === "coupa-qa"));
+async function checkDrift() {
+  const b = $("#checkdrift"); b.disabled = true; b.innerHTML = '<span class="spin"></span> Checking…';
+  const run = coupaRun();
+  const passed = S.runs.flatMap(r => r.stages.filter(s => s.status === "passed"));
+  for (const s of passed) { s._prev = s.status; s.status = "running"; }
+  render(); await sleep(1600);
+  for (const s of passed) { s.status = s._prev; delete s._prev; }
+  S.watch.last_check = new Date().toISOString();
+  if (S.drift === "hidden" && run) {
+    S.drift = "detected";
+    const qa = run.stages.find(s => s.instance === "coupa-qa");
+    Object.assign(qa, {status: "failed", note: "drift: 3 checks no longer pass — changed in coupa-qa since it passed", problems: clone(DRIFT_PROBLEMS),
+      tests: {...qa.tests, pass: qa.tests.pass - 3, fail: 3}});
+    const row = run.checklist.find(c => c.Key === "GST5"); if (row) row["coupa-qa"] = "❌ changed by hand: percentage 18 (template 5)";
+    S.watch.new_alerts = [{environment: "coupa-qa", run: run.name, failed: DRIFT_PROBLEMS.map(p => `${p.id} ${p.description}: ${p.detail}`)}];
+    S.roi.tests += passed.reduce((a, s) => a + s.tests.pass + s.tests.fail, 0); bumpRoi();
+    log("bad", "Drift watch: coupa-qa changed by hand — GST5 is 18%, the template says 5%");
+    toast("⚠ Drift found in coupa-qa: GST5 changed by hand to 18%");
+  } else {
+    S.watch.new_alerts = [];
+    log("ok", `Drift watch: no drift in ${passed.length} environment(s)`);
+    toast(`No drift in ${passed.length} environment(s)`);
+  }
+  save(); render();
+  b.disabled = false; b.textContent = "Check drift";
+}
+async function retest(runName, instance) {
+  const r = S.runs.find(x => x.name === runName), s = r?.stages.find(x => x.instance === instance);
+  if (!s) return;
+  const prev = s.status; s.status = "running"; render(); await sleep(1300); s.status = prev;
+  if (s.instance === "coupa-qa" && S.drift === "hidden") { save(); await checkDrift(); return; }
+  S.roi.tests += s.tests.pass + s.tests.fail; bumpRoi();
+  log(s.status === "passed" ? "ok" : s.status === "failed" ? "bad" : "info", `${instance} re-tested: ${s.tests.pass} pass, ${s.tests.fail} fail${s.tests.pending ? `, ${s.tests.pending} pending` : ""}`);
+  toast(`${instance}: ${LABEL[s.status]} — ${s.tests.pass} pass, ${s.tests.fail} fail`);
+  save(); render();
+}
+async function applyChange(a, box) {
+  const lines = [];
+  const step = async (t, ms = 700) => { lines.push(t); box.querySelector(".log").innerHTML = lines.map(l => `<li>${l}</li>`).join(""); $("#msgs").scrollTop = 1e9; await sleep(ms); };
+  box.innerHTML = `<b class="t">Running</b>${esc(a.summary)}<ul class="log"></ul>`;
+  if (a.kind === "fix_drift") {
+    const run = coupaRun(), qa = run.stages.find(s => s.instance === "coupa-qa");
+    await step("Checking approvers and parent objects in coupa-qa… ✓");
+    await step("Re-applying <b>GST5</b> → percentage 5 (1 object differs, 0 others touched)… ✓", 900);
+    await step("Reading coupa-qa back and re-running 69 checks… ✓", 1100);
+    qa.status = "passed"; qa.note = "drift fixed: GST5 re-applied from the template, all checks pass"; qa.problems = [];
+    qa.tests = {...qa.tests, pass: qa.tests.pass + qa.tests.fail, fail: 0}; qa.updates += 1;
+    const row = run.checklist.find(c => c.Key === "GST5"); if (row) row["coupa-qa"] = "✅ re-applied, verified";
+    const f = run.uat.failed.find(x => x.id === "IN10-UAT-03.2");
+    if (f) { run.uat.failed = run.uat.failed.filter(x => x !== f); run.uat.fail -= 1; run.uat.executed -= 1; run.uat.by_entity.IN10.fail -= 1; run.uat.retest = ["IN10-UAT-03.2"]; }
+    await step("UAT case <b>IN10-UAT-03.2</b> sent back to Ravi with a RE-TEST note ✓", 500);
+    S.watch.new_alerts = []; S.drift = "fixed"; S.roi.fixes += 1; S.roi.tests += 69; bumpRoi();
+    log("ok", "Copilot fixed coupa-qa drift: GST5 re-applied (approved), 69/69 checks pass; IN10-UAT-03.2 sent for re-test");
+    box.innerHTML = `<b class="t">✓ Done</b>${esc(a.summary)}<div style="margin-top:6px">coupa-qa: <b class="ok">Passed</b> (${qa.tests.pass} pass, 0 fail)</div><div class="retest">🔁 Sent back to testers for re-test: IN10-UAT-03.2</div>`;
+  } else {
+    const codes = (a.company_codes && a.company_codes.length ? a.company_codes : ["IN30"]).map(String);
+    const envs = a.environments && a.environments.length ? a.environments : ["coupa-dev", "coupa-qa"];
+    if (envs.some(e => /prod/i.test(e))) { box.innerHTML = `<b class="t">Stopped</b>Production needs a change reference (CAB number) — ask the Copilot again with one.`; return; }
+    const name = `coupa-company-code-${codes.join("-").toLowerCase()}`;
+    const n = codes.length, stages = [];
+    for (const env of envs) {
+      await step(`${env}: checking approvers and parent objects… ✓`, 500);
+      await step(`${env}: creating ${8 * n} objects… ✓`, 700);
+      await step(`${env}: reading back and running ${22 * n} checks… ✓`, 700);
+      stages.push({instance: env, status: "passed", note: "configured and verified", at: new Date().toISOString(), applied: true,
+        tests: {pass: 22 * n, fail: 0, pending: 0, skip: n}, creates: 8 * n, updates: 0, problems: []});
+    }
+    const by = Object.fromEntries(codes.map(c => [c, {total: 5, pass: 0, fail: 0}]));
+    S.runs = S.runs.filter(r => r.name !== name);
+    S.runs.push({name, template: "coupa-company-code", platform: "coupa", entities: codes, stages,
+      uat: {total: 5 * n, executed: 0, pass: 0, fail: 0, by_entity: by, failed: [], retest: []},
+      manual: codes.flatMap((c, i) => [{id: `M${2 * i + 1}`, entity: c, step: `Load account (segment) values for ${c} (account import)`, done: ""},
+                                       {id: `M${2 * i + 2}`, entity: c, step: `Assign ${c} buyers to their content group`, done: ""}]),
+      checklist: codes.flatMap(c => ["Chart of accounts", "Lookup values", "Tax codes", "Content group", "AP approval chain", "Finance approval chain", "Approval rules", "Business entity"]
+        .map((k, i) => ({"#": String(i + 1), Entity: c, Configuration: k, Key: c, ...Object.fromEntries(envs.map(e => [e, "✅ created, verified"]))})))});
+    S.roi.company_codes += n; S.roi.objects += 8 * n * envs.length; S.roi.tests += 22 * n * envs.length; S.roi.uat_cases += 5 * n; bumpRoi();
+    log("ok", `Copilot rolled out ${codes.join(", ")} to ${envs.join(" → ")} (approved): all checks pass, ${5 * n} UAT scripts written`);
+    box.innerHTML = `<b class="t">✓ Done</b>${esc(a.summary)}<div style="margin-top:6px">${stages.map(s => `${esc(s.instance)}: <b class="ok">Passed</b> (${s.tests.pass} pass)`).join(" → ")}</div>`;
+  }
+  save(); render();
+}
+
+// ───────────── copilot ─────────────
+const demoKey = () => { try { const k = new URLSearchParams(location.search).get("key"); if (k) store.set("p2p-demo-key", k); return k || store.get("p2p-demo-key") || ""; } catch { return ""; } };
+async function claude(body) {
+  const res = await fetch("api/claude", {method: "POST", headers: {"Content-Type": "application/json", "x-demo-key": demoKey()}, body: JSON.stringify(body)});
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Error("The Copilot needs the demo passcode: open the link you were given (with ?key=…) once.");
+  if (!res.ok) throw new Error(data.error || `Copilot error ${res.status}`);
+  return data;
+}
+function compactState() {
+  return {
+    roll_outs: S.runs.map(r => ({name: r.name, template: r.template, platform: r.platform, company_codes: r.entities,
+      environments: r.stages.map(s => ({name: s.instance, status: s.status, note: s.note, tests: s.tests, created: s.creates, updated: s.updates,
+        failed_tests: (s.problems || []).filter(p => p.status === "fail"), pending_tests: (s.problems || []).filter(p => p.status === "pending").length,
+        import_files: s.import_files})),
+      readiness: r.readiness, uat: {total: r.uat.total, executed: r.uat.executed, pass: r.uat.pass, fail: r.uat.fail, failed_cases: r.uat.failed, sent_for_retest: r.uat.retest, by_company_code: r.uat.by_entity},
+      manual_steps: r.manual})),
+    drift_watch: {last_check: S.watch.last_check, alerts: S.watch.new_alerts,
+      known_manual_change: S.drift === "detected" ? "coupa-qa: someone changed tax code GST5 from 5% to 18% by hand after QA passed (audit: not made by the agent). The template value is 5%. UAT case IN10-UAT-03.2 (tester Ravi) failed because of it. Fixable by re-applying the template value (fix_drift)." : S.drift === "fixed" ? "fixed: GST5 re-applied in coupa-qa, IN10-UAT-03.2 sent back to Ravi for re-test" : "not checked since the last baseline"},
+    consistency_findings: S.consistency.findings,
+    client_document: S.docs ? {file: S.docs.filename, template: S.docs.template, company_codes: S.docs.entities.map((e, i) => ({...e, valid: S.docs.status[i].ok, problems: S.docs.status[i].problems})), open_points: S.docs.gaps, assumptions: S.docs.assumptions} : null,
+    time_saved: S.roi,
+    environments: SNAP.envs,
+    people: {testers: ["Asha", "Ravi", "Meena", "Wei"], approvers: ["ap.india", "cfo.india", "ap.sg", "apac.controller"]},
+  };
+}
+function md(text) {
+  const lines = esc(text).split("\n"), out = []; let list = null, table = [];
+  const inline = s => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map(i => `<li>${inline(i)}</li>`).join("")}</${list.tag}>`); list = null; } };
+  const flushTable = () => {
+    if (!table.length) return;
+    const rows = table.filter(r => !/^\|?\s*:?-{2,}/.test(r)).map(r => r.replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim())));
+    out.push(`<div class="tablewrap"><table>${rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${c}</td>` : `<th>${c}</th>`).join("")}</tr>`).join("")}</table></div>`); table = [];
+  };
+  for (const line of lines) {
+    const t = line.trim(); let m;
+    if (t.startsWith("|")) { flushList(); table.push(t); continue; }
+    flushTable();
+    if ((m = t.match(/^[-*•]\s+(.*)/))) { if (!list || list.tag !== "ul") { flushList(); list = {tag: "ul", items: []}; } list.items.push(m[1]); continue; }
+    if ((m = t.match(/^\d+[.)]\s+(.*)/))) { if (!list || list.tag !== "ol") { flushList(); list = {tag: "ol", items: []}; } list.items.push(m[1]); continue; }
+    flushList();
+    if ((m = t.match(/^#{1,4}\s+(.*)/))) { out.push(`<h4>${inline(m[1])}</h4>`); continue; }
+    if (t) out.push(`<p>${inline(t)}</p>`);
+  }
+  flushList(); flushTable(); return out.join("");
+}
+function addMsg(cls, html) {
+  const d = document.createElement("div"); d.className = `msg ${cls}${cls === "bot" ? " md" : ""}`; d.innerHTML = html;
+  $("#msgs").appendChild(d); $("#msgs").scrollTop = 1e9; return d;
+}
+function approvalCard(a, id) {
+  const d = document.createElement("div"); d.className = "approval";
+  d.innerHTML = `<b class="t">⚑ Approval needed</b>${esc(a.summary)}${a.environments?.length ? `<div class="hint" style="margin-top:4px">Environments: ${a.environments.map(esc).join(" → ")}</div>` : ""}
+    <div class="row"><button class="btn primary sm" data-approve="${id}">Approve &amp; run</button><button class="btn sm danger" data-reject="${id}">Reject</button></div>`;
+  $("#msgs").appendChild(d); $("#msgs").scrollTop = 1e9;
+}
+function renderChat() {
+  $("#msgs").innerHTML = `<div class="msg bot md"><p>Hi! I'm the P2P Copilot. Ask me anything about the roll-out — in English or Hindi. I can explain what failed, compare environments, and set up or fix configuration — <b>you approve every system change</b>.</p></div>`;
+  for (const m of S.chat) m.role === "user" ? addMsg("user", esc(m.content)) : addMsg("bot", md(m.content));
+  $("#suggest").style.display = S.chat.length ? "none" : "";
+}
+async function send(text, voice = false) {
+  text = text.trim(); if (!text) return;
+  openCopilot();
+  addMsg("user", (voice ? "🎤 " : "") + esc(text));
+  S.chat.push({role: "user", content: text});
+  $("#input").value = ""; $("#send").disabled = true; $("#suggest").style.display = "none";
+  const th = document.createElement("div"); th.className = "thinking"; th.innerHTML = '<span class="spin"></span> Copilot is reading the cockpit…';
+  $("#msgs").appendChild(th); $("#msgs").scrollTop = 1e9;
+  try {
+    const hindi = $("#lang").value === "hi-IN" ? " (Reply in Hindi.)" : "";
+    const msgs = S.chat.map((m, i) => i === S.chat.length - 1 && hindi ? {...m, content: m.content + hindi} : m);
+    const r = await claude({messages: msgs, state: compactState()});
+    th.remove();
+    const reply = r.reply || (r.approval ? "Here is what I'll change — approve it below." : "(no answer)");
+    S.chat.push({role: "assistant", content: reply + (r.approval ? `\n\n[Proposed for approval: ${r.approval.summary}]` : "")});
+    addMsg("bot", md(reply)); speak(reply);
+    if (r.approval) { const id = String(Date.now()); S.pending[id] = r.approval; approvalCard(r.approval, id); }
+    log("ai", `Copilot answered: “${text.slice(0, 60)}${text.length > 60 ? "…" : ""}”`);
+    save();
+  } catch (e) { th.remove(); S.chat.pop(); addMsg("err", esc(e.message)); }
+  $("#send").disabled = false;
+}
+function openCopilot() { $("#copilot").classList.remove("hidden"); if (innerWidth <= 1180) $("#scrim").classList.add("show"); store.set("p2p-cp", "1"); }
+function closeCopilot() { $("#copilot").classList.add("hidden"); $("#scrim").classList.remove("show"); store.set("p2p-cp", "0"); }
+
+// voice
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function speak(markdown) {
+  if (!$("#speak").checked || !window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(markdown.replace(/\|[^\n]*\|/g, " ").replace(/[#*`_>]/g, "").replace(/\n+/g, ". ").slice(0, 900));
+  u.lang = $("#lang").value;
+  const v = speechSynthesis.getVoices().find(v => v.lang.replace("_", "-").startsWith(u.lang)); if (v) u.voice = v;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+// ───────────── events ─────────────
+document.addEventListener("click", async e => {
+  const t = e.target;
+  const nav = t.closest(".nav"); if (nav) { go(nav.dataset.view); return; }
+  const g = t.closest("[data-goto]"); if (g) { e.preventDefault(); go(g.dataset.goto); return; }
+  const ask = t.closest("[data-ask]"); if (ask) { send(ask.dataset.ask); return; }
+  const st = t.closest("[data-story]");
+  if (st) {
+    const a = st.dataset.story;
+    if (a === "drift") checkDrift();
+    else if (a === "diagnose") { if (S.drift === "hidden") await checkDrift(); const r = coupaRun(); send(`Diagnose the failures in roll-out ${r.name}, explain the root cause, and fix what can be fixed.`); }
+    else go(a);
+    return;
+  }
+  const v = t.closest("[data-verify]"); if (v) { const [run, inst] = v.dataset.verify.split("|"); retest(run, inst); return; }
+  const ap = t.closest("[data-approve],[data-reject]");
+  if (ap) {
+    const id = ap.dataset.approve || ap.dataset.reject, a = S.pending[id], box = ap.closest(".approval");
+    if (!a) { box.innerHTML = `<b class="t">Expired</b>This approval is no longer pending.`; return; }
+    delete S.pending[id];
+    if (ap.dataset.reject) { box.innerHTML = `<b class="t">Rejected</b>${esc(a.summary)} — nothing was changed.`; log("info", "Change rejected — nothing was changed"); save(); return; }
+    await applyChange(a, box);
+    return;
+  }
+  if (t.closest("#sample")) {
+    try { const res = await fetch("data/acme-wave2-company-codes.xlsx"); const blob = await res.blob();
+      readDocument(new File([blob], "acme-wave2-company-codes.xlsx")); } catch (err) { toast(err.message); }
+  }
+});
+document.addEventListener("change", e => {
+  const m = e.target.closest("[data-manual]");
+  if (m) {
+    const [run, id] = m.dataset.manual.split("|"), step = S.runs.find(r => r.name === run).manual.find(x => x.id === id);
+    let by = store.get("p2p-name") || "";
+    if (m.checked && !by) { by = (prompt("Your name (recorded with the step):") || "").trim().slice(0, 40); store.set("p2p-name", by); }
+    step.done = m.checked ? `done${by ? ` by ${by}` : ""} on ${new Date().toLocaleDateString([], {day: "2-digit", month: "short", year: "numeric"})}` : "";
+    log("info", `${id} ${step.entity} ${m.checked ? "done" : "reopened"}${by && m.checked ? ` by ${by}` : ""}`);
+    toast(`${id} ${m.checked ? "done" : "reopened"}`); save(); render(); return;
+  }
+  if (e.target.id === "docfile" && e.target.files[0]) { readDocument(e.target.files[0]); e.target.value = ""; }
+});
+document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details[data-details]")) d.open ? openDetails.add(d.dataset.details) : openDetails.delete(d.dataset.details); }, true);
+document.addEventListener("dragover", e => { const d = e.target.closest?.("#drop"); if (d) { e.preventDefault(); d.classList.add("over"); } });
+document.addEventListener("dragleave", e => { const d = e.target.closest?.("#drop"); if (d) d.classList.remove("over"); });
+document.addEventListener("drop", e => { const d = e.target.closest?.("#drop"); if (d) { e.preventDefault(); d.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) readDocument(f); } });
+
+$("#checkdrift").onclick = checkDrift;
+$("#cptoggle").onclick = () => $("#copilot").classList.contains("hidden") ? openCopilot() : closeCopilot();
+$("#cpclose").onclick = closeCopilot; $("#scrim").onclick = closeCopilot;
+$("#composer").onsubmit = e => { e.preventDefault(); send($("#input").value); };
+$("#input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("#input").value); } };
+$("#suggest").onclick = e => { if (e.target.tagName === "BUTTON") send(e.target.textContent); };
+$("#newchat").onclick = () => { S.chat = []; S.pending = {}; save(); renderChat(); };
+$("#reset").onclick = () => { if (!confirm("Reset the demo to the start of the story?")) return; const v = S.view; S = fresh(); S.view = v; save(); renderChat(); render(); toast("Demo reset"); };
+$("#theme").onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  const next = cur === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = next; store.set("p2p-theme", next); };
+$("#speak").checked = store.get("p2p-speak") === "1";
+$("#speak").onchange = () => { store.set("p2p-speak", $("#speak").checked ? "1" : "0"); if (!$("#speak").checked) speechSynthesis.cancel(); };
+if (!Recognition) { $("#mic").disabled = true; $("#mic").title = "Voice input needs Edge or Chrome"; }
+$("#mic").onclick = () => {
+  if (!Recognition) return;
+  if (listening) { rec.stop(); return; }
+  rec = new Recognition(); rec.lang = $("#lang").value; rec.interimResults = true;
+  let final = "";
+  rec.onresult = e => { let interim = ""; for (const r of e.results) r.isFinal ? final = r[0].transcript : interim += r[0].transcript; $("#input").value = final || interim; };
+  rec.onerror = e => toast(e.error === "not-allowed" ? "Allow the microphone to talk to the Copilot" : `Voice: ${e.error}`);
+  rec.onend = () => { listening = false; $("#mic").classList.remove("on"); if (final.trim()) { $("#speak").checked = true; send(final, true); } };
+  speechSynthesis.cancel(); rec.start(); listening = true; $("#mic").classList.add("on");
+};
+
+// ───────────── boot ─────────────
+(async () => {
+  const th = store.get("p2p-theme");
+  document.documentElement.dataset.theme = th || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  demoKey();
+  if (new URLSearchParams(location.search).has("key")) history.replaceState(null, "", location.pathname);
+  try { SNAP = await (await fetch("data/snapshot.json", {cache: "no-store"})).json(); }
+  catch { $("#page").innerHTML = `<div class="card empty">Could not load the demo data.</div>`; return; }
+  try { const saved = JSON.parse(store.get(KEY_STATE) || "null"); S = saved && saved.savedFrom === SNAP.exported ? saved : fresh(); } catch { S = fresh(); }
+  S.pending ||= {};
+  $("#exported").textContent = `Demo data · ${new Date(SNAP.exported).toLocaleDateString([], {day: "numeric", month: "short", year: "numeric"})}`;
+  if (store.get("p2p-cp") === "0" || innerWidth <= 1180) $("#copilot").classList.add("hidden");
+  renderChat(); go(S.view || "overview");
+})();
+</script>
+</body>
+</html>
